@@ -16,15 +16,19 @@
   <script>
     const params = new URLSearchParams(location.search);
     window.dataLayer = [];
+    window.changes = [];
+    for (const category of ['analytics', 'marketing']) {
+      CookieConsent.registerTracker(category, async signal => {
+        const tracker = await import('/' + category + '.js');
+        if (!signal.aborted) tracker.start(signal);
+      });
+    }
     CookieConsent.init({
       region: params.get('region') || 'eu',
       language: params.get('language') || 'en',
       ukFirstPartyAnalyticsExempt: params.get('ukExempt') === 'true',
       privacyPolicyUrl: '/privacy',
-      onChange(consent) {
-        if (consent.analytics) fetch('/analytics-event');
-        if (consent.marketing) fetch('/marketing-event');
-      }
+      onChange(consent) { window.changes.push(consent); }
     });
     document.getElementById('settings').addEventListener('click', () => CookieConsent.show());
   </script>

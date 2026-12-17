@@ -41,7 +41,7 @@ test('custom preview storage never reads or writes the production consent record
 });
 
 // Exercise the shipped script and its click handlers without external dependencies.
-function setup({ gpc = false, stored, blocked = false, language = 'en' } = {}) {
+function setup({ gpc = false, stored, blocked = false, language = 'en', clock = Date } = {}) {
   const changes = [];
   const roots = [];
   let saved;
@@ -61,15 +61,17 @@ function setup({ gpc = false, stored, blocked = false, language = 'en' } = {}) {
       };
     }
   };
-  const window = {
+  const window = Object.assign(new EventTarget(), {
+    AbortController, clearTimeout,
+    setTimeout(fn, delay) { return setTimeout(fn, delay).unref(); },
     navigator: { language, globalPrivacyControl: gpc },
     localStorage: {
       getItem() { if (blocked) throw Error('blocked'); return saved ? JSON.stringify(saved) : stored; },
       setItem(key, value) { if (blocked) throw Error('blocked'); saved = JSON.parse(value); }
     },
     dataLayer: []
-  };
-  vm.runInNewContext(source, { window, document, URL });
+  });
+  vm.runInNewContext(source, { window, document, URL, Date: clock });
   return {
     widget: window.CookieConsent, window, roots, changes, saved: () => saved,
     config: { onChange(c) { changes.push(c); } },
@@ -236,4 +238,110 @@ test('blocked storage retains the current choice when reopening settings', () =>
   h.widget.show();
   assert.match(h.roots[0].innerHTML, /id="cc-analytics" checked/);
   assert.match(h.roots[0].innerHTML, /id="cc-marketing" checked/);
+});
+
+test('tracker registration gates each category and supports withdrawal, re-grant and removal', () => {
+  const h = setup();
+  const history = [];
+  const track = category => h.widget.registerTracker(category, signal => {
+    history.push('start ' + category);
+    signal.addEventListener('abort', () => history.push('stop ' + category));
+  });
+  const remove = track('analytics');
+  h.widget.init({ region: 'auto' });
+  h.click('reject');
+  assert.deepEqual(history, []);
+  h.widget.show();
+  h.click('accept');
+  track('marketing');
+  h.widget.init({ region: 'auto' });
+  assert.deepEqual(history, ['start analytics', 'start marketing']);
+  h.widget.show();
+  h.click('reject');
+  h.widget.show();
+  h.click('accept');
+  remove();
+  remove();
+  h.widget.dispose();
+  h.widget.init({ region: 'auto' });
+  assert.deepEqual(history, ['start analytics', 'start marketing', 'stop analytics', 'stop marketing',
+    'start analytics', 'start marketing', 'stop analytics', 'stop marketing']);
+});
+
+test('invalid categories and failing integrations cannot start other trackers or break withdrawal', async () => {
+  const h = setup({ gpc: true, blocked: true });
+  const signals = [];
+  for (const category of ['necessary', 'toString', '__proto__', true]) {
+    assert.throws(() => h.widget.registerTracker(category, () => {}), /Expected/);
+  }
+  assert.throws(() => h.widget.registerTracker('analytics', 'bad'), /Expected/);
+  h.widget.init(h.config);
+  h.widget.registerTracker('marketing', () => signals.push('marketing'));
+  h.widget.registerTracker('analytics', signal => { signals.push(signal); throw Error(); });
+  h.widget.registerTracker('analytics', async signal => { signals.push(signal); throw Error(); });
+  h.widget.registerTracker('analytics', signal => signals.push(signal));
+  h.click('accept');
+  await new Promise(resolve => setImmediate(resolve));
+  assert.deepEqual(signals.map(s => s.aborted), [true, true, false]);
+  h.widget.show();
+  h.click('reject');
+  assert.equal(signals[2].aborted, true);
+});
+
+test('storage events re-read the active key, validate grants, honor GPC and never echo writes', () => {
+  const h = setup({ gpc: true });
+  let record, writes = 0;
+  const storage = h.window.localStorage;
+  storage.getItem = key => key === 'custom' ? record : null;
+  storage.setItem = () => writes++;
+  const send = (key, storageArea = storage) => h.window.dispatchEvent(Object.assign(new Event('storage'),
+    { key, storageArea, newValue: choice(true, true) }));
+  h.widget.init(h.config);
+  h.widget.init({ ...h.config, region: 'eu', storageKey: 'custom' });
+  record = choice(true, true);
+  send('cc_consent_v1');
+  send('custom', {});
+  assert.equal(h.changes.length, 2);
+  send('custom');
+  assert.equal(h.changes.length, 3);
+  assert.equal(h.changes.at(-1).analytics, true);
+  assert.equal(h.changes.at(-1).marketing, false);
+  assert.equal(h.roots.length, 0);
+  for (record of ['bad', choice(true, true, { region: 'il' }), choice(true, true, { expires: 1 }), null]) {
+    send(record ? 'custom' : null);
+    assert.equal(h.changes.at(-1).analytics, false);
+    assert.equal(h.roots.length, 1);
+  }
+  assert.equal(writes, 0);
+  h.widget.dispose();
+  send('custom');
+  assert.equal(h.changes.length, 7);
+});
+
+test('a grant expiring in an open tab stops tracking and prompts again', () => {
+  let now = Date.now();
+  const h = setup({ stored: choice(true, true, { expires: now + 60000 }), clock: { now: () => now } });
+  let timer, signal;
+  h.window.setTimeout = fn => { timer = fn; };
+  h.widget.registerTracker('analytics', s => { signal = s; });
+  h.widget.init({ region: 'eu' });
+  now += 60000;
+  timer();
+  assert.equal(signal.aborted, true);
+  assert.equal(h.roots.length, 1);
+});
+
+test('broken tag manager and quota errors do not keep an old grant active', () => {
+  const h = setup({ stored: choice(true, true) });
+  let removed, signal;
+  h.window.dataLayer.push = () => { throw Error('tag manager unavailable'); };
+  h.window.localStorage.setItem = () => { throw Error('quota'); };
+  h.window.localStorage.removeItem = key => { removed = key; };
+  h.widget.init({ ...h.config, region: 'eu' });
+  h.widget.registerTracker('marketing', s => { signal = s; });
+  h.widget.show();
+  h.click('reject');
+  assert.equal(removed, 'cc_consent_v1');
+  assert.equal(signal.aborted, true);
+  assert.equal(h.changes.at(-1).marketing, false);
 });

@@ -4,6 +4,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
+const { scanPage } = require('./scan-consent.cjs');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const root = path.resolve(__dirname, '..');
 const out = path.resolve(process.env.BROWSER_REPORT_DIR || path.join(root, 'test-results'));
@@ -21,6 +22,15 @@ const assets = {
 };
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/analytics.js' || pathname === '/marketing.js') {
+    res.writeHead(200, { 'Content-Type': 'text/javascript' });
+    res.end(`export function start(signal) {
+      const send = () => fetch('${pathname.slice(0, -3)}-event', { signal }).catch(() => {});
+      window.addEventListener('test-activity', send, { signal });
+      send();
+    }`);
+    return;
+  }
   if (pathname.endsWith('-event')) { res.writeHead(204); res.end(); return; }
   const asset = assets[pathname];
   if (!asset) { res.writeHead(404); res.end(); return; }
@@ -53,6 +63,33 @@ async function main() {
             throw error;
           } finally { await context.close(); }
         }
+        if (name === 'chromium') {
+          await scenario('scan reports visible banner and no matching trackers', async page => {
+            const report = await scanPage(page, base, 150);
+            assert.equal(report.widgetVisible, true);
+            assert.deepEqual(report.matches, []);
+            await assert.rejects(scanPage(page, base + '/missing', 0), /Page unavailable/);
+          });
+          await scenario('scan identifies simulated tracking without exposing private data', async page => {
+            await page.route('**/*', route => {
+              if (route.request().url().startsWith(base + '/')) {
+                return route.fulfill({ contentType: 'text/html', body:
+                  '<script>document.cookie="_ga_PRIVATE=secret";document.cookie="session=secret"</script>' +
+                  '<img src="https://www.facebook.com/tr/?id=secret">' });
+              }
+              return route.fulfill({ status: 204 });
+            });
+            const report = await scanPage(page, base + '/private?token=secret', 150);
+            assert.equal(report.result, 'review_required');
+            assert.equal(report.totalCookies, 2);
+            assert.equal(report.widgetVisible, false);
+            assert.deepEqual(report.matches, [
+              { provider: 'Google Analytics', requests: 0, cookies: 1 },
+              { provider: 'Meta Pixel', requests: 1, cookies: 0 }
+            ]);
+            assert.doesNotMatch(JSON.stringify(report), /private|secret|_ga|session/i);
+          });
+        }
         await scenario('opt-in tracking, reject, accept and withdrawal', async (page, events) => {
           await page.goto(base);
           await page.waitForTimeout(150);
@@ -71,6 +108,49 @@ async function main() {
           await page.reload();
           await page.waitForTimeout(150);
           assert.deepEqual(events, [], 'withdrawal blocks trackers on next visit');
+        });
+        await scenario('category script gating and cross-tab withdrawal', async (page, events) => {
+          const scripts = [];
+          page.on('request', request => {
+            if (/\/(analytics|marketing)\.js$/.test(request.url())) scripts.push(request.url().split('/').pop());
+          });
+          await page.goto(base);
+          const other = await page.context().newPage();
+          await other.goto(base);
+          assert.deepEqual(scripts, []);
+          await other.locator('[data-cc=toggle]').click();
+          await other.locator('#cc-analytics').check();
+          await Promise.all([page.waitForRequest('**/analytics-event'), other.locator('[data-cc=save]').click()]);
+          assert.deepEqual(scripts, ['analytics.js']);
+          assert.deepEqual(events, ['analytics-event']);
+          assert.equal(await page.locator('.cc-root').count(), 0);
+          await page.locator('#settings').click();
+          await other.locator('#settings').click();
+          await other.locator('[data-cc=reject]').click();
+          await page.waitForFunction(() => changes.length === 3 && !changes.at(-1).analytics);
+          assert.equal(await page.locator('.cc-root').count(), 0, 'close stale settings');
+          await page.evaluate(() => window.dispatchEvent(new Event('test-activity')));
+          await page.waitForTimeout(150);
+          assert.deepEqual(events, ['analytics-event'], 'no events after withdrawal without reloading');
+          await other.evaluate(() => localStorage.clear());
+          await page.locator('[data-cc=accept]').waitFor();
+          await Promise.all([page.waitForRequest('**/analytics-event'), page.waitForRequest('**/marketing-event'),
+            page.locator('[data-cc=accept]').click()]);
+          assert.deepEqual(scripts, ['analytics.js', 'marketing.js']);
+          assert.deepEqual(events.sort(), ['analytics-event', 'analytics-event', 'marketing-event']);
+        });
+        await scenario('grant expires in an open tab', async (page, events) => {
+          await page.goto(base);
+          await Promise.all([page.waitForRequest('**/analytics-event'), page.evaluate(() => {
+            localStorage.setItem('cc_consent_v1', JSON.stringify({
+              version: '1.0', region: 'eu', expires: Date.now() + 1000, analytics: true, marketing: false
+            }));
+            CookieConsent.init({ region: 'eu' });
+          })]);
+          await page.locator('[data-cc=accept]').waitFor({ timeout: 5000 });
+          await page.evaluate(() => window.dispatchEvent(new Event('test-activity')));
+          await page.waitForTimeout(150);
+          assert.deepEqual(events, ['analytics-event']);
         });
         await scenario('GPC overrides saved marketing and persists opt-out', async (page, events) => {
           await page.goto(`${base}/?region=us-ca`);

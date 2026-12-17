@@ -3,7 +3,7 @@
   var status = document.getElementById('state');
   function reset() {
     try { localStorage.removeItem('cc_consent_v1'); } catch (e) { /* private mode */ }
-    if (CookieConsent._root) CookieConsent._destroy();
+    CookieConsent.dispose();
     status.textContent = 'Saved demo choice cleared. Choose “Try the banner” to begin again.';
   }
   document.getElementById('reset').addEventListener('click', reset);

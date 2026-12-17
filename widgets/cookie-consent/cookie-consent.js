@@ -157,6 +157,14 @@
     });
   }
 
+  // A broken tag manager must not prevent a refusal from taking effect.
+  function notifyTagManager(send, consent) {
+    try { send(consent); }
+    catch (error) {
+      if (global.console) global.console.error('CookieConsent: dataLayer update failed');
+    }
+  }
+
   // ---- storage -------------------------------------------------------------
 
   function readStored(region, storageKey) {
@@ -166,7 +174,7 @@
       var data = JSON.parse(raw);
       if (!data || data.version !== VERSION) return null;
       if (typeof data.analytics !== 'boolean' || typeof data.marketing !== 'boolean') return null;
-      if (typeof data.expires !== 'number' || !isFinite(data.expires) || Date.now() > data.expires) return null;
+      if (typeof data.expires !== 'number' || !isFinite(data.expires) || Date.now() >= data.expires) return null;
       // A choice made under a different regional model must be collected again.
       if (data.region !== region) return null;
       return data;
@@ -189,9 +197,78 @@
         timestamp: new Date(now).toISOString(),
         expires: expires.getTime()
       }));
+      return expires.getTime();
     } catch (e) {
-      /* storage unavailable — keep the in-memory choice; ask again on the next visit */
+      // A failed write must not leave an older grant behind on a quota error.
+      try { global.localStorage.removeItem(storageKey || STORAGE_KEY); } catch (ignore) {}
+      return null;
     }
+  }
+
+  // Hosts register trackers in JavaScript. Never turn markup,
+  // imported project data or a DOM event into an executable script URL.
+  var trackers = new Set();
+
+  function stopTracker(entry) {
+    var controller = entry.controller;
+    entry.controller = null;
+    if (controller) controller.abort();
+  }
+
+  function startTracker(entry) {
+    var consent = CookieConsent._consent;
+    if (entry.controller || !consent || !consent[entry.category]) return;
+    if (typeof global.AbortController !== 'function') return;
+    var controller = entry.controller = new global.AbortController();
+    function failed() {
+      if (entry.controller !== controller) return;
+      stopTracker(entry);
+      if (global.console) global.console.error('CookieConsent: tracker setup failed', entry.category);
+    }
+    try { Promise.resolve(entry.start(controller.signal)).catch(failed); }
+    catch (error) { failed(); }
+  }
+
+  function syncTrackers(consent) {
+    // Revoke first, including when switching directly from one category to another.
+    trackers.forEach(function (entry) {
+      if (!consent || !consent[entry.category]) stopTracker(entry);
+    });
+    trackers.forEach(startTracker);
+  }
+
+  // The same listener functions survive banner dismissal and repeated init.
+  var expiryTimer;
+  function watchExpiry(expires) {
+    global.clearTimeout(expiryTimer);
+    if (!expires) return;
+    // The 12-month lifetime exceeds the browser's signed 32-bit timer limit.
+    expiryTimer = global.setTimeout(function () {
+      if (Date.now() < expires) watchExpiry(expires);
+      else refreshChoice();
+    }, Math.min(2147483647, expires - Date.now()));
+  }
+
+  function refreshChoice() {
+    var cfg = CookieConsent._cfg;
+    if (!cfg) return;
+    var stored = readStored(cfg.region || 'auto', cfg.storageKey);
+    CookieConsent._destroy();
+    CookieConsent._apply(stored || { analytics: false, marketing: false }, false);
+    if (!stored) CookieConsent.show();
+  }
+
+  function onStorage(event) {
+    var key = CookieConsent._cfg.storageKey || STORAGE_KEY;
+    if (event.key !== null && event.key !== key) return;
+    try { if (event.storageArea !== global.localStorage) return; }
+    catch (error) { return; }
+    // Consult the latest record, not a potentially stale queued event value.
+    refreshChoice();
+  }
+
+  function onPageShow(event) {
+    if (event.persisted) refreshChoice();
   }
 
   // ---- widget --------------------------------------------------------------
@@ -205,11 +282,36 @@
     _root: null,
     _lastFocus: null,
 
+    registerTracker: function (category, start) {
+      if ((category !== 'analytics' && category !== 'marketing') || typeof start !== 'function') {
+        throw new TypeError('Expected analytics or marketing and a tracker start function');
+      }
+      var entry = { category: category, start: start, controller: null };
+      trackers.add(entry);
+      startTracker(entry);
+      return function () {
+        trackers.delete(entry);
+        stopTracker(entry);
+      };
+    },
+
+    dispose: function () {
+      global.removeEventListener('storage', onStorage);
+      global.removeEventListener('pageshow', onPageShow);
+      watchExpiry(null);
+      this._destroy();
+      this._cfg = this._consent = null;
+      syncTrackers(null);
+      trackers.clear();
+    },
+
     init: function (config) {
       this._destroy();
       var cfg = config || {};
       this._cfg = cfg;
       this._consent = null;
+      global.addEventListener('storage', onStorage);
+      global.addEventListener('pageshow', onPageShow);
 
       var lang = resolveLanguage(cfg.language);
       this._t = Object.assign({}, I18N[lang]);
@@ -233,14 +335,14 @@
       this._model = OPT_OUT_REGIONS.indexOf(region) !== -1 ? 'opt_out' : 'opt_in';
       this._gpc = global.navigator && global.navigator.globalPrivacyControl === true;
 
-      if (cfg.gtmId || global.dataLayer) pushConsentDefault();
+      if (cfg.gtmId || global.dataLayer) notifyTagManager(pushConsentDefault);
 
       var ukExempt = region === 'uk' && cfg.ukFirstPartyAnalyticsExempt === true;
 
       var stored = readStored(region, cfg.storageKey);
       if (stored) {
         // Returning visitor with a valid, unexpired choice — apply, no banner.
-        this._apply({ analytics: stored.analytics, marketing: stored.marketing }, false);
+        this._apply(stored, false);
         return;
       }
 
@@ -260,11 +362,14 @@
     },
 
     _apply: function (consent, persist) {
+      var expires = consent.expires;
       // Browser privacy signals override any previously saved choice.
       consent = { analytics: !!consent.analytics, marketing: !!consent.marketing && !this._gpc };
       this._consent = consent;
-      if (this._cfg.gtmId || global.dataLayer) pushConsentUpdate(consent);
-      if (persist) writeStored(consent, this._cfg.region || 'auto', resolveLanguage(this._cfg.language), this._cfg.storageKey);
+      if (this._cfg.gtmId || global.dataLayer) notifyTagManager(pushConsentUpdate, consent);
+      if (persist) expires = writeStored(consent, this._cfg.region || 'auto', resolveLanguage(this._cfg.language), this._cfg.storageKey);
+      watchExpiry(expires);
+      syncTrackers(consent);
       if (typeof this._cfg.onChange === 'function') {
         try { this._cfg.onChange({ analytics: !!consent.analytics, marketing: !!consent.marketing }); }
         catch (e) { /* consumer callback error — ignore */ }
@@ -391,6 +496,7 @@
       if (this._root && this._root.parentNode) this._root.parentNode.removeChild(this._root);
       this._root = null;
       if ((!this._cfg || this._cfg.autoFocus !== false) && this._lastFocus && typeof this._lastFocus.focus === 'function') this._lastFocus.focus();
+      this._lastFocus = null;
     },
 
     // Re-open the banner (e.g. from a "Cookie settings" footer link).

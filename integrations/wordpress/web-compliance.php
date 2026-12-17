@@ -51,7 +51,7 @@ function wct_settings_page() {
         <ol>
             <li>פתחו את האתר בחלון פרטי ובדקו שהבאנר וכפתור ההעדפות מופיעים.</li>
             <li>בדקו שקישור מדיניות הפרטיות מוביל לעמוד הנכון.</li>
-            <li>בקשו ממי שמטפל באתר לבדוק חסימת כלי מעקב לפני הסכמה, דחייה ושינוי העדפות. התוסף מספק אירוע compliance:consent לחיבור הכלים.</li>
+            <li>בקשו ממי שמטפל באתר לבדוק חסימת כלי מעקב לפני הסכמה, דחייה ושינוי העדפות. הסירו טעינה ישירה של כלי המעקב. רשמו אותם לפי קטגוריה באמצעות <code dir="ltr">CookieConsent.registerTracker</code> וחברו את אות הביטול לעצירתם. האירוע <code dir="ltr">compliance:consent</code> זמין למערכות קיימות.</li>
             <li>העבירו את התיק והאתר לבדיקה משפטית. התקנת התוסף אינה אישור משפטי.</li>
         </ol>
         <p><a class="button button-primary" href="https://ward3107.github.io/web-compliance-prompts/legal-review.html" target="_blank" rel="noopener noreferrer">בדיקה עם עורך דין</a></p>

@@ -250,7 +250,7 @@ window.ToolkitEnglish={
   "בחלון פרטי, בדקו קבלה, דחייה, שינוי העדפות וטעינה חוזרת.": "In a private window, test acceptance, rejection, preference changes and reloads.",
   "ודאו שקישור מדיניות הפרטיות קיים ומתאים לעסק.": "Confirm that the privacy policy link exists and describes the business.",
   "בדקו מקלדת, נייד וכיוון הכתיבה.": "Test keyboard access, mobile layouts and writing direction.",
-  "חברו את כלי המעקב לאירוע compliance:consent ובדקו ברשת שהם חסומים לפני הסכמה ולאחר ביטולה. אין חסימה אוטומטית של קוד מתוספים אחרים.": "Connect tracking tools to compliance:consent. Check network requests before consent and after withdrawal. Scripts from other plugins are not blocked automatically.",
+  "הסירו טעינה ישירה של כלי מעקב. רשמו כל כלי באמצעות CookieConsent.registerTracker לפי קטגוריה וחברו את אות הביטול לעצירתו. האירוע compliance:consent זמין גם למערכות קיימות. בדקו בקשות רשת לפני הסכמה ואחרי ביטולה. אין חסימה אוטומטית של קוד מתוספים אחרים.": "Remove direct tracker loads. Use CookieConsent.registerTracker per category and wire its abort signal to stop each tool. Existing integrations can still use compliance:consent. Check network requests before consent and after withdrawal. Scripts from other plugins are not blocked automatically.",
   "הבאנר מתחיל ב־opt-in לכל המבקרים. בחירת מדינות בשאלון אינה זיהוי מיקום המבקר.": "The banner starts with opt-in for every visitor. Selecting a market in the questionnaire does not identify a visitor’s location.",
   "בדיקה משפטית": "Legal review",
   "פנו לעורך דין מתאים ובקשו בדיקת המסמכים וההתנהגות הרלוונטית באתר. אין כאן אישור משפטי.": "Ask a suitable lawyer to review the documents and relevant website behavior. This package is not legal certification.",

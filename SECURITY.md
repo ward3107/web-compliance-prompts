@@ -42,7 +42,8 @@ Restrict production admin access, keep PHP/WordPress updated and isolate develop
 ## Material residual risks
 
 - Same-origin scripts, extensions, a compromised host or a compromised release can read/alter page data and consent. The toolkit does not prevent this.
-- Existing trackers are not automatically blocked. Integrate and verify real network requests before consent, after rejection, after withdrawal and with GPC. The generated footer/deferred installer cannot retroactively stop scripts executed earlier.
+- Existing trackers are not automatically blocked. Remove independent loads and wire each registered tracker's abort signal to its shutdown API. Verify real network requests before consent, after rejection, after withdrawal and with GPC. The generated footer/deferred installer cannot retroactively stop scripts executed earlier.
+- The optional consent scan runs a local Playwright browser that executes site code and follows redirects. Use trusted, authorized targets in an isolated test environment. Never connect the CLI to public URL submissions or pass sensitive URLs on the command line. Aggregate matches can miss trackers or flag harmless traffic.
 - Offline project/review files are not encrypted; protect them as business data. Never upload the full advanced export or legal packet to public hosting.
 - SHA-256 alongside the download detects mismatched/corrupt bytes, not a coordinated host compromise. There is no independent signature or reproducible-build attestation.
 - Static analysis, dependency scans and automated browser tests are not a full penetration test, manual accessibility certification or legal review. Unreviewed jurisdiction packs remain unreviewed.

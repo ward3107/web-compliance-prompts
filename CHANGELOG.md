@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — consent and tracking checks
+
+- Add category-based tracker registration with AbortSignal, cross-tab updates, open-tab expiry and teardown. Independent scripts still require integration.
+- Add a local Chromium CLI for pre-choice request and cookie observations. Report only aggregate counts and widget visibility, without raw URLs or cookie contents.
+- Test dynamic module loading, withdrawal without reload, cross-tab changes and expiry with local fixtures.
+
 ## Unreleased — website platform routes
 
 - Add a bilingual platform selector and explicit installation routes for WordPress, custom sites, seven frontend frameworks and four hosted builders.
