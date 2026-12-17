@@ -1,6 +1,7 @@
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
 const { targetUrl, requestProvider, cookieProvider } = require('../scripts/scan-consent.cjs');
+const { validate } = require('../docs/site/scan-report.js');
 
 test('consent scan accepts HTTP(S) pages without credentials', () => {
   assert.equal(targetUrl('https://example.org/test').pathname, '/test');
@@ -25,4 +26,27 @@ test('cookie matches use known families only', () => {
   assert.equal(cookieProvider('_fbp'), 'Meta Pixel');
   assert.equal(cookieProvider('_clck'), 'Microsoft Clarity');
   assert.equal(cookieProvider('_gateway'), undefined);
+});
+
+const report = {
+  phase: 'before_choice', widgetVisible: true, changedOrigin: false,
+  observationMsAfterDOMContentLoaded: 3000, totalCookies: 2, result: 'review_required',
+  matches: [{ provider: 'Meta Pixel', requests: 1, cookies: 1 }]
+};
+
+test('imported reports preserve aggregate fields only', () => {
+  const input = { ...report, url: 'private', matches: [{ ...report.matches[0], value: 'secret' }] };
+  assert.deepEqual(validate(input), report);
+  const empty = { ...report, result: 'no_known_signatures_observed', matches: [] };
+  assert.deepEqual(validate(empty), empty);
+});
+
+test('report imports reject malformed data, unknown providers, duplicate rows and inconsistent counts', () => {
+  const row = report.matches[0];
+  for (const update of [
+    { phase: 'after_choice' }, { totalCookies: 0 }, { widgetVisible: 'true' }, { changedOrigin: 0 },
+    { matches: [] }, { matches: [row, row] }, { result: 'pass' }, { observationMsAfterDOMContentLoaded: Infinity },
+    ...[{ cookies: -1 }, { requests: 2.5 }, { requests: '1' }, { provider: '<script>' }, { provider: 'constructor' }]
+      .map(change => ({ matches: [{ ...row, ...change }] }))
+  ]) assert.throws(() => validate({ ...report, ...update }));
 });

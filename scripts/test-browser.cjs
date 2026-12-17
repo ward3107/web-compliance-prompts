@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { scanPage } = require('./scan-consent.cjs');
+const { openStudio } = require('./scan-studio.cjs');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const root = path.resolve(__dirname, '..');
 const out = path.resolve(process.env.BROWSER_REPORT_DIR || path.join(root, 'test-results'));
@@ -64,6 +65,40 @@ async function main() {
           } finally { await context.close(); }
         }
         if (name === 'chromium') {
+          await scenario('desktop scanner validates addresses and isolates visitor pages', async () => {
+            const studio = await openStudio(browser);
+            try {
+              await studio.locator('#target').fill('file:///private');
+              await studio.locator('#run').click();
+              assert.equal(await studio.locator('#status').getAttribute('data-error'), 'true');
+              await studio.locator('#target').fill(base + '/?value=private');
+              await studio.locator('#run').click();
+              await studio.locator('#report[data-mode=local]').waitFor();
+              assert.equal(await studio.locator('#banner').textContent(), 'Visible');
+              assert.equal(await studio.locator('#cookies').textContent(), '0');
+              assert.doesNotMatch(await studio.locator('#report').innerText(), /private/);
+              assert.equal(await studio.evaluate(() => typeof window.showSaveFilePicker), 'function');
+              // Capture the exact bytes passed to the OS without opening a native dialog.
+              await studio.evaluate(() => {
+                window.showSaveFilePicker = async () => ({
+                  createWritable: async () => ({
+                    async write(blob) { window.savedReport = await blob.text(); },
+                    async close() {}
+                  })
+                });
+              });
+              await studio.locator('#save').click();
+              await studio.waitForFunction(() => window.savedReport);
+              const saved = await studio.evaluate(() => window.savedReport);
+              assert.equal(JSON.parse(saved).widgetVisible, true);
+              assert.doesNotMatch(saved, /private|127\.0\.0\.1/);
+              await studio.locator('#target').fill(base + '/missing');
+              assert.equal(await studio.locator('#findings').isVisible(), false);
+              await studio.locator('#run').click();
+              await studio.locator('#status[data-error=true]').waitFor();
+              assert.equal(await studio.locator('#save').isVisible(), false);
+            } finally { await studio.context().close(); }
+          });
           await scenario('scan reports visible banner and no matching trackers', async page => {
             const report = await scanPage(page, base, 150);
             assert.equal(report.widgetVisible, true);

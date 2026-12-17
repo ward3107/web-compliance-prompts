@@ -342,3 +342,12 @@ body.vivid-page{
   .vivid-kit .kit-browser{transform:none!important}.vivid-page .vivid-replay{scale:1;rotate:0deg}
   .vivid-page .vivid-aurora>i{will-change:auto}
 }
+
+.vivid-page .review-note a[href^="scan.html"] {
+  display: block;
+  width: fit-content;
+  margin-top: 6px;
+  font-size: 1rem;
+  font-weight: 700;
+  text-underline-offset: 4px;
+}

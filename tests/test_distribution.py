@@ -13,6 +13,25 @@ from build_site import build, public_files
 
 
 class DistributionTests(unittest.TestCase):
+    def test_scanner_download_uses_canonical_sources_and_is_available_offline(self):
+        with tempfile.TemporaryDirectory() as directory:
+            output = build(directory)
+            name = 'web-compliance-scanner.zip'
+            with zipfile.ZipFile(output / 'web-compliance-studio.zip') as studio:
+                self.assertEqual(studio.read(name), (output / name).read_bytes())
+                self.assertIn(b'scan.html', studio.read('START-HERE.html'))
+                self.assertIn(name, studio.read('scan.html').decode())
+            with zipfile.ZipFile(output / name) as scanner:
+                self.assertIsNone(scanner.testzip())
+                self.assertEqual(json.loads(scanner.read('package.json'))['scripts']['scan:studio'],
+                                 'node scripts/scan-studio.cjs')
+                for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'docs/site/scan-report.js',
+                             'docs/site/scan.html', 'docs/site/ui-language.js', 'docs/site/scan.js',
+                             'docs/site/scan.css', 'package-lock.json']:
+                    self.assertEqual(scanner.read(path), (ROOT / path).read_bytes())
+            self.assertIn(hashlib.sha256((output / name).read_bytes()).hexdigest() + '  ' + name,
+                          (output / 'SHA256SUMS.txt').read_text())
+
     def test_private_and_unlisted_local_files_are_not_published(self):
         private = ROOT / 'docs/site/private-review-test.json'
         try:

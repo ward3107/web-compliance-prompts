@@ -33,6 +33,7 @@ The [guided flow](https://ward3107.github.io/web-compliance-prompts/start.html) 
 - Business answers and the private contact email are excluded from the installable plugin. They are only included in the separate, explicitly downloaded project and lawyer packet.
 - The review packet includes a printable Hebrew HTML summary, open questions, proposed review topics, source packs and the project file. It is never sent automatically.
 - Save/resume uses a versioned JSON file with bounded, explicit field validation. No account or server storage is required.
+- **Check tracking before consent** in the installation section opens the [scanner and report viewer](SCANNER.md). Enter an authorized page URL in the desktop scanner. Review saved JSON reports in the browser without uploading them.
 - Legal review is visible in navigation, final delivery, exported instructions and WordPress administration. No lawyer, quote, appointment or signature is invented.
 
 ## Material limits
@@ -60,4 +61,4 @@ The QA site is bound to `127.0.0.1:8766`; its database and site files are epheme
 
 Current self-service access has no charge. Prices and checkout are deliberately absent until the offer and costs are approved. A sensible pilot separates the software/installation service from optional professional legal work, with the inclusions, exclusions, support and update period stated before purchase. Establish support cost and partner lawyer terms before claiming any price advantage; no market-lowest price has been researched or promised.
 
-A [developer CLI](../README.md#check-a-page-before-consent) checks one authorized page for common tracker signatures. Future work includes in-studio scanning, vendor-specific integrations, additional platform installers, and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.
+Future work includes vendor-specific integrations, additional platform installers, and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.

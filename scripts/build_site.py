@@ -99,7 +99,7 @@ def build(output):
         for prefix, directory in [('examples/profiles/', 'profiles/'), ('docs/examples/', 'examples/')]:
             if name.startswith(prefix):
                 site_files[directory + Path(name).name] = text
-    expected_output = set(site_files) | set(SKILL_ARCHIVES) | {'.nojekyll', 'toolkit.json', 'web-compliance-studio.zip', 'web-compliance-mcp.zip', 'web-compliance-developer-kit.zip', 'SHA256SUMS.txt'}
+    expected_output = set(site_files) | set(SKILL_ARCHIVES) | {'.nojekyll', 'toolkit.json', 'web-compliance-studio.zip', 'web-compliance-mcp.zip', 'web-compliance-scanner.zip', 'web-compliance-developer-kit.zip', 'SHA256SUMS.txt'}
     if any(p.is_file() and p.relative_to(output).as_posix() not in expected_output for p in output.rglob('*')):
         raise ValueError('Unexpected existing output file; use an empty dedicated directory')
     asset_version = hashlib.sha256(json.dumps(files, sort_keys=True).encode()).hexdigest()[:16]
@@ -164,11 +164,20 @@ def build(output):
                      name.startswith('skills/web-compliance/jurisdictions/'))
     mcp_files = {name: files[name] for name in sorted(mcp_names)}
     mcp_files['START-HERE.md'] = files['mcp/README.md']
-    for archive_name, contents in [('web-compliance-mcp.zip', mcp_files),
+    scanner_files = {name: files[name] for name in (
+        'LICENSE', 'package-lock.json', 'scripts/scan-consent.cjs', 'scripts/scan-studio.cjs',
+        'docs/site/scan-report.js', 'docs/site/scan.js', 'docs/site/scan.html',
+        'docs/site/scan.css', 'docs/site/ui-language.js')}
+    package = json.loads(files['package.json'])
+    package['scripts'] = {key: value for key, value in package['scripts'].items() if key.startswith('scan:')}
+    scanner_files['package.json'] = json.dumps(package, indent=2) + '\n'
+    scanner_files['START-HERE.md'] = files['docs/SCANNER.md']
+    for archive_name, contents in [('web-compliance-scanner.zip', scanner_files),
+                                   ('web-compliance-mcp.zip', mcp_files),
                                    ('web-compliance-studio.zip', offline)]:
         write_archive(output / archive_name, contents)
         archives.append(archive_name)
-        if archive_name == 'web-compliance-mcp.zip':
+        if archive_name != 'web-compliance-studio.zip':
             offline[archive_name] = (output / archive_name).read_bytes()
     kit = {
         'START-HERE.html': secure_html(files['docs/product/START-HERE.html']),

@@ -1,0 +1,185 @@
+(function () {
+  'use strict';
+  const $ = id => document.getElementById(id);
+  const pick = ToolkitUI.pick;
+  const desktop = typeof window.runConsentScan === 'function';
+  const sample = {
+    phase: 'before_choice', changedOrigin: false, observationMsAfterDOMContentLoaded: 3000,
+    widgetVisible: true, totalCookies: 4, result: 'review_required',
+    matches: [
+      { provider: 'Google Analytics', requests: 3, cookies: 2 },
+      { provider: 'Meta Pixel', requests: 1, cookies: 1 }
+    ]
+  };
+  let report = desktop ? null : sample;
+  let mode = desktop ? 'empty' : 'sample';
+  let busy = false;
+  let message = '';
+  const messages = {
+    invalid: ['Enter an HTTP or HTTPS address without credentials.', 'הזינו כתובת HTTP או HTTPS ללא פרטי התחברות.'],
+    running: ['Checking the page in a fresh browser…', 'העמוד נבדק בדפדפן נקי…'],
+    failed: ['Could not complete the scan. Check the URL and your connection.', 'הבדיקה לא הושלמה. בדקו את הכתובת ואת החיבור לרשת.'],
+    badFile: ['Choose a valid scanner JSON report up to 64 KB.', 'בחרו דוח JSON תקין של הסורק בגודל עד 64 ק״ב.'],
+    saveError: ['Could not save this file. Try another location.', 'שמירת הקובץ נכשלה. נסו מיקום אחר.'],
+    saved: ['Report saved.', 'הדוח נשמר.']
+  };
+
+  function status(key) {
+    message = key;
+    $('status').textContent = key ? pick(...messages[key]) : '';
+    $('status').dataset.error = String(['invalid', 'badFile', 'failed', 'saveError'].includes(key));
+  }
+
+  function render() {
+    const labels = {
+      empty: ['Before consent', 'לפני הסכמה'], sample: ['Example report', 'דוח לדוגמה'],
+      local: ['Local scan', 'סריקה מקומית'], imported: ['Imported report', 'דוח מקובץ']
+    };
+    $('report').dataset.mode = mode;
+    $('source').textContent = pick(...labels[mode]);
+    $('empty').hidden = Boolean(report);
+    $('findings').hidden = !report;
+    $('exports').hidden = !report || mode === 'sample';
+    $('duration').textContent = '';
+    $('rows').replaceChildren();
+    $('actions').replaceChildren();
+    if (!report) {
+      $('result').textContent = busy ? pick('Checking the page…', 'בודקים את העמוד…') :
+        pick('Ready for a report', 'מוכנים לבדיקה');
+      return;
+    }
+    const seconds = report.observationMsAfterDOMContentLoaded / 1000;
+    $('duration').textContent = pick(seconds + ' s after DOM ready', seconds + ' שניות לאחר טעינת מבנה העמוד');
+    $('result').textContent = report.matches.length ?
+      pick('Tracking signals to review', 'סימני מעקב לבדיקה') :
+      pick('No known signatures detected', 'לא זוהו חתימות מוכרות');
+    $('banner').textContent = report.widgetVisible ? pick('Visible', 'גלוי') : pick('Not seen', 'לא נראה');
+    $('cookies').textContent = report.totalCookies;
+    $('requests').textContent = report.matches.reduce((sum, item) => sum + item.requests, 0);
+    $('providers').hidden = !report.matches.length;
+    let matched = 0;
+    for (const item of report.matches) {
+      matched += item.cookies;
+      const row = $('rows').insertRow();
+      const header = document.createElement('th');
+      header.scope = 'row';
+      header.textContent = item.provider;
+      row.appendChild(header);
+      row.insertCell().textContent = item.requests;
+      row.insertCell().textContent = item.cookies;
+    }
+    function action(en, he) {
+      const item = document.createElement('li');
+      item.textContent = pick(en, he);
+      $('actions').appendChild(item);
+    }
+    if (report.changedOrigin) action('The page changed origin. Verify the destination and check the final page directly.',
+      'העמוד עבר למקור אחר. ודאו שהיעד נכון ובדקו את העמוד הסופי ישירות.');
+    if (!report.widgetVisible) action('Check the Web Compliance installation. Other consent banners are not detected.',
+      'בדקו את התקנת Web Compliance. הבדיקה אינה מזהה באנרים של מערכות אחרות.');
+    if (report.matches.length) action('Check what triggered each provider. Move nonessential loads behind the matching consent category.',
+      'בדקו מה הפעיל כל ספק. טענו כלים שאינם חיוניים רק לאחר אישור הקטגוריה המתאימה.');
+    const unknown = report.totalCookies - matched;
+    if (unknown) action('Cookies without a provider match: ' + unknown + '. Check their purpose and expiry.',
+      'עוגיות ללא זיהוי ספק: ' + unknown + '. בדקו את מטרתן ואת מועד פקיעתן.');
+    action('Test rejecting and withdrawing consent in a separate session. Check for requests that continue.',
+      'בדקו בנפרד דחייה וביטול הסכמה וחפשו בקשות שממשיכות להישלח.');
+  }
+
+  function display(data, source) {
+    report = data;
+    mode = source;
+    status('');
+    render();
+    if (report && window.matchMedia('(max-width: 850px)').matches) $('report').focus();
+  }
+
+  function setBusy(value) {
+    busy = value;
+    for (const id of ['target', 'run', 'open', 'reset', 'file']) $(id).disabled = value;
+    $('report').setAttribute('aria-busy', String(value));
+  }
+
+  $('setup').hidden = desktop;
+  $('home').hidden = desktop;
+  $('scan').hidden = !desktop;
+  $('target').addEventListener('input', () => display(null, 'empty'));
+  $('scan').addEventListener('submit', async event => {
+    event.preventDefault();
+    if (!desktop || busy) return;
+    const address = $('target').value.trim();
+    display(null, 'empty');
+    try {
+      const url = new URL(address);
+      if (!['https:', 'http:'].includes(url.protocol) || url.username || url.password || address.length > 2048) throw new Error();
+    } catch {
+      status('invalid');
+      $('target').focus();
+      return;
+    }
+    setBusy(true);
+    render();
+    status('running');
+    try {
+      const result = ScanReport.validate(await window.runConsentScan(address));
+      display(result, 'local');
+      $('report').focus();
+    } catch {
+      status('failed');
+    } finally {
+      setBusy(false);
+      render();
+    }
+  });
+
+  $('open').addEventListener('click', () => $('file').click());
+  $('file').addEventListener('change', async () => {
+    const file = $('file').files[0];
+    if (!file || busy) return;
+    $('target').value = $('file').value = '';
+    display(null, 'empty');
+    setBusy(true);
+    try {
+      if (file.size > 65536) throw new Error();
+      display(ScanReport.validate(JSON.parse(await file.text())), 'imported');
+      $('report').focus();
+    } catch {
+      status('badFile');
+    } finally {
+      setBusy(false);
+    }
+  });
+  $('reset').addEventListener('click', () => {
+    $('target').value = $('file').value = '';
+    display(null, 'empty');
+    $(desktop ? 'target' : 'open').focus();
+  });
+  $('print').addEventListener('click', () => window.print());
+  $('save').addEventListener('click', async () => {
+    if (!report || mode === 'sample') return;
+    const name = 'consent-report.json';
+    const data = new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' });
+    try {
+      if (desktop) {
+        // Playwright downloads otherwise live only until the control window closes.
+        const handle = await window.showSaveFilePicker({
+          suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+        });
+        const file = await handle.createWritable();
+        await file.write(data);
+        await file.close();
+        status('saved');
+      } else {
+        const link = document.createElement('a');
+        link.download = name;
+        link.href = URL.createObjectURL(data);
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 10000);
+      }
+    } catch (error) {
+      if (error.name !== 'AbortError') status('saveError');
+    }
+  });
+  window.addEventListener('toolkit:language', () => { render(); status(message); });
+  render();
+})();

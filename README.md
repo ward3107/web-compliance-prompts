@@ -84,7 +84,7 @@ To remove the universal integration, remove the snippet and its four files. For 
 | Legal-review packet | Locally generated project facts, open questions, sources and draft documents; never sent automatically |
 | Other templates | Implementation prompts, **not automatically installed features** |
 | WordPress adapter | Banner, persistent preferences button and administrator settings; no automatic policy-page publishing |
-| Local developer scan | Detect common request and cookie signatures before a choice on one authorized page |
+| Local scanner and report viewer | Enter a URL on the desktop, check one authorized page before consent and open aggregate JSON reports in the online or offline studio |
 | Automatic blocking of independent plugins, billing, monitoring, lawyer booking | **Not implemented** |
 | Legal approval or accessibility certification | **Not provided** |
 
@@ -154,15 +154,17 @@ Start from the [synthetic example profiles](examples/profiles/). Missing facts o
 
 ### Check a page before consent
 
-Use a trusted site you own or have permission to test. From the source checkout with Node.js 22+ installed, run the following commands, replacing the example URL with the page under review.
+Select **Check tracking before consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
+
+Use a trusted site you own or have permission to test. Run these commands in the extracted scanner directory or the source checkout with Node.js 22+ installed.
 
 ~~~sh
 npm ci --ignore-scripts
 npx playwright install chromium
-npm run --silent scan:consent -- https://example.org/
+npm run scan:studio
 ~~~
 
-The local CLI opens a fresh Chromium session, executes page scripts and observes network requests through three seconds after DOMContentLoaded. It never clicks the banner. The site and embedded services receive normal visits. Keep sensitive URLs out of command history. Never expose the CLI as a service accepting untrusted URLs.
+For command-line use, replace the last command with `npm run --silent scan:consent -- https://example.org/ > report.json`, substituting the authorized URL. Both modes open a fresh Chromium session, execute page scripts and observe network requests through three seconds after DOMContentLoaded. Neither clicks the banner. The site and embedded services receive normal visits. Keep sensitive URLs out of command history. Never expose the CLI as a service accepting untrusted URLs.
 
 The JSON report gives the visibility of this widget, origin changes, total cookies and counts by recognized provider. It omits raw URLs and cookie names and values. Exit code 1 means signatures to review, 0 means no recognized signatures observed and 2 means the scan was incomplete. Requests include attempts that may have failed. A tag loader can be benign. Delayed, proxied, server-side and unknown trackers can escape detection. Verify rejection, withdrawal, real tags and GPC separately. The studio never scans a questionnaire URL.
 

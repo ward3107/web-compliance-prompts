@@ -1,25 +1,7 @@
 // Local QA only. Open one authorized page in a fresh browser, without clicking.
 'use strict';
 
-const domains = [
-  ['Google Analytics', 'google-analytics.com', 'analytics.google.com'],
-  ['Google tag / Tag Manager', 'googletagmanager.com'],
-  ['Google Ads', 'doubleclick.net', 'googleadservices.com', 'googlesyndication.com'],
-  ['Microsoft Clarity', 'clarity.ms'],
-  ['Microsoft Advertising', 'bat.bing.com'],
-  ['Hotjar', 'hotjar.com', 'hotjar.io'],
-  ['LinkedIn Insight', 'snap.licdn.com', 'px.ads.linkedin.com'],
-  ['TikTok Pixel', 'analytics.tiktok.com']
-];
-const cookies = [
-  ['Google Analytics', /^(_ga(_.*)?|_gid|_gat(_.*)?|__utm[abcz])$/],
-  ['Google Ads', /^_gcl_/],
-  ['Meta Pixel', /^_fb[pc]$/],
-  ['Microsoft Clarity', /^_cl(ck|sk)$/],
-  ['Microsoft Advertising', /^_uet(vid|sid)$/],
-  ['Hotjar', /^_hj(Session|AbsoluteSession|FirstSeen)/],
-  ['TikTok Pixel', /^(_ttp|_tt_enable_cookie)$/]
-];
+const { requestProvider, cookieProvider } = require('../docs/site/scan-report.js');
 
 function targetUrl(value) {
   const url = new URL(value);
@@ -27,22 +9,6 @@ function targetUrl(value) {
     throw new Error('Expected HTTP(S) without credentials');
   }
   return url;
-}
-
-function requestProvider(value) {
-  const url = new URL(value);
-  if (!['http:', 'https:'].includes(url.protocol)) return;
-  const host = url.hostname.replace(/\.$/, '');
-  if ((host === 'connect.facebook.net' && url.pathname.endsWith('/fbevents.js')) ||
-      (['www.facebook.com', 'facebook.com'].includes(host) && /^\/tr\/?$/.test(url.pathname))) {
-    return 'Meta Pixel';
-  }
-  return domains.find(([, ...suffixes]) =>
-    suffixes.some(domain => host === domain || host.endsWith('.' + domain)))?.[0];
-}
-
-function cookieProvider(name) {
-  return cookies.find(([, pattern]) => pattern.test(name))?.[0];
 }
 
 async function scanPage(page, value, observationMs = 3000) {

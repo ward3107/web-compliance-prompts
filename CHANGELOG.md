@@ -2,6 +2,7 @@
 
 ## Unreleased — consent and tracking checks
 
+- Add a bilingual desktop scanner, downloadable scanner ZIP and local JSON report viewer in both editions of the studio. The viewer shows recommendations and printable results.
 - Add category-based tracker registration with AbortSignal, cross-tab updates, open-tab expiry and teardown. Independent scripts still require integration.
 - Add a local Chromium CLI for pre-choice request and cookie observations. Report only aggregate counts and widget visibility, without raw URLs or cookie contents.
 - Test dynamic module loading, withdrawal without reload, cross-tab changes and expiry with local fixtures.
