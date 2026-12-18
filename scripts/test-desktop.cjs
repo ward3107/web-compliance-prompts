@@ -36,7 +36,20 @@ async function test() {
       await page.locator('[data-ui-language=he]').click();
       assert.match(await page.locator('#flow').innerText(), /תשלום · אישור הכול עם GPC/);
       assert.doesNotMatch(await page.locator('#report').innerText(), /127\.0\.0\.1|test-checkout/);
-      console.log('PASS portable scanner, isolated visitor, 25 steps and Hebrew report');
+      await page.locator('#compare-current').click();
+      const before = await page.evaluate(() => ScanReport.flowReport({ schema: 3, phase: 'consent_flow',
+        pages: 1, checkout: true, expected: null, stopped: null, observationMs: 3000,
+        steps: ScanReport.plan(1, true).map((s, i) => ({ ...s, loaders: [], totalCookies: 0, widgetVisible: false,
+          matches: i === 1 ? [{ provider: 'Meta Pixel', requests: 1, cookies: 0, retained: 0 }] : [] })) }));
+      await page.locator('#before-file').setInputFiles({ name: 'before.json', mimeType: 'application/json',
+        buffer: Buffer.from(JSON.stringify(before)) });
+      await page.locator('#same-site').check();
+      await page.locator('#make-report').click();
+      await page.locator('#client-save').waitFor();
+      assert.equal(await page.locator('.absent dd').innerText(), '1');
+      assert.equal(await page.locator('.sheet table').last().locator('tbody tr').count(), 25);
+      assert.doesNotMatch(await page.locator('.sheet').innerText(), /127\.0\.0\.1|test-checkout|before\.json/);
+      console.log('PASS portable scanner, isolated visitor, 25 steps and Hebrew client comparison');
     } finally {
       await browser.close();
     }

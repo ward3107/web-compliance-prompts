@@ -8,6 +8,7 @@
   <script src="ui-language.js"></script>
   <script src="scan-report.js" defer></script>
   <script src="scan-flow.js" defer></script>
+  <script src="scan-compare.js" defer></script>
   <script src="scan.js" defer></script>
 </head>
 <body>
@@ -20,12 +21,15 @@
   </div>
 </header>
 <main>
-  <div class="intro">
-    <p class="eyebrow" data-he="בדיקת מעקב">Tracker check</p>
+  <div class="views" role="group" aria-label="Scanner view" data-he-label="תצוגת הסורק">
+    <button type="button" id="view-single" aria-pressed="true" aria-controls="single-view" data-he="דוח סריקה">Scan report</button>
+    <button type="button" id="view-pair" aria-pressed="false" aria-controls="compare-view" data-he="השוואת סריקות">Compare scans</button>
+  </div>
+  <div class="intro" id="single-intro">
     <h1 data-he="מה משתנה עם הבחירה בבאנר?">What changes with consent?</h1>
     <p data-he="בדקו מה נטען בביקור ראשון, מה מופעל באישור ומה ממשיך אחרי דחייה או ביטול הסכמה.">Check the first visit, see what loads on acceptance and look for activity after rejection or withdrawal.</p>
   </div>
-  <div class="desk">
+  <div class="desk" id="single-view">
     <section id="controls" aria-label="Scan controls" data-he-label="אפשרויות הבדיקה">
       <form id="scan" hidden novalidate autocomplete="off">
         <h2 data-he="בדיקה מקומית">Local scan</h2>
@@ -114,11 +118,61 @@ npm run scan:studio</pre>
         <h3 data-he="מה כדאי לבדוק">What to check next</h3>
         <ul id="actions"></ul>
         <div class="exports" id="exports">
+          <button type="button" id="compare-current" data-he="השוואה לסריקה קודמת">Compare with earlier scan</button>
           <button type="button" id="save" data-he="שמירת JSON">Save JSON</button>
           <button type="button" id="print" data-he="הדפסה או שמירה כ־PDF">Print or save PDF</button>
         </div>
       </div>
       <p class="limits" data-he="זיהוי לפי כתובות ושמות של עוגיות מוכרות. גם בקשות שנכשלו נספרות. מעקב מאוחר או דרך שרת עלול לחמוק מזיהוי. התוצאות אינן אישור משפטי.">Matches use known domains and cookie names. Failed requests can count. Delayed and server-side tracking may be missed. Results do not certify compliance.</p>
+    </section>
+  </div>
+  <div class="intro" id="compare-intro" hidden>
+    <h1 data-he="מה השתנה אחרי התיקון?">What changed after the fix?</h1>
+    <p data-he="השוו שתי סריקות של אותו אתר והכינו דוח ללקוח. הקבצים נשארים במכשיר שלכם.">Compare two scans of the same site and prepare a client report. Both files stay on this device.</p>
+  </div>
+  <div class="desk" id="compare-view" hidden>
+    <form id="compare-controls" autocomplete="off" novalidate>
+      <h2 data-he="לפני ואחרי">Before and after</h2>
+      <p class="small" data-he="בחרו שני דוחות JSON של הסורק באותו מצב בדיקה, עד 256 ק״ב לקובץ.">Choose two scanner JSON reports with the same settings, up to 256 KB each.</p>
+      <div class="slot">
+        <strong id="before-label" data-he="1 · לפני התיקון">1 · Before the fix</strong>
+        <input type="file" id="before-file" accept=".json,application/json" hidden>
+        <button type="button" id="choose-before" aria-labelledby="choose-before before-label" aria-describedby="before-info" data-he="בחירת דוח">Choose report</button>
+        <p id="before-info" class="small"></p>
+      </div>
+      <div class="slot">
+        <strong id="after-label" data-he="2 · אחרי התיקון">2 · After the fix</strong>
+        <input type="file" id="after-file" accept=".json,application/json" hidden>
+        <button type="button" id="choose-after" aria-labelledby="choose-after after-label" aria-describedby="after-info" data-he="בחירת דוח">Choose report</button>
+        <p id="after-info" class="small"></p>
+      </div>
+      <div class="pair-actions">
+        <button type="button" id="swap" class="plain" data-he="החלפת סדר">Swap order</button>
+        <button type="button" id="clear-pair" class="plain" data-he="ניקוי ההשוואה">Clear comparison</button>
+      </div>
+      <details id="client-details">
+        <summary data-he="שם ותאריכים לדוח (רשות)">Report name and dates (optional)</summary>
+        <p class="small" id="client-note" data-he="הפרטים שתזינו יוצגו בדוח ללקוח. אין להזין מידע רגיש.">These details will appear in the client report. Leave out sensitive information.</p>
+        <label for="project-name" data-he="שם הפרויקט">Project name</label>
+        <input id="project-name" dir="auto" maxlength="80" aria-describedby="client-note">
+        <label for="before-date" data-he="תאריך הסריקה לפני התיקון">Before scan date</label>
+        <input type="date" id="before-date" dir="ltr" max="9999-12-31">
+        <label for="after-date" data-he="תאריך הסריקה אחרי התיקון">After scan date</label>
+        <input type="date" id="after-date" dir="ltr" max="9999-12-31">
+      </details>
+      <label class="confirm" for="same-site"><input id="same-site" type="checkbox" required>
+        <span data-he="וידאתי ששתי הסריקות בדקו את אותו אתר ואת אותם עמודים באותו סדר.">I checked that both scans cover the same site and pages in the same order.</span>
+      </label>
+      <p class="small" data-he="הסורק אינו שומר כתובות בדוחות ולכן לא ניתן לאמת זאת אוטומטית.">Reports omit URLs, so the scanner cannot verify this automatically.</p>
+      <button type="submit" class="primary" id="make-report" data-he="הכנת דוח ללקוח">Create client report</button>
+      <p role="status" aria-live="polite" id="compare-status"></p>
+    </form>
+    <section id="client-view" aria-label="Client report" data-he-label="דוח ללקוח" tabindex="-1">
+      <div class="exports" id="client-exports" hidden>
+        <button type="button" id="client-print" data-he="הדפסה או שמירה כ־PDF">Print or save PDF</button>
+        <button type="button" id="client-save" data-he="שמירת דוח HTML">Save HTML report</button>
+      </div>
+      <div id="client-report"></div>
     </section>
   </div>
 </main>

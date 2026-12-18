@@ -266,6 +266,7 @@ async function main(){
       assert.equal(await page.locator('#controls').isVisible(),false);
       assert.equal(await page.locator('.stage').last().isVisible(),true);
       await page.emulateMedia({media:'screen'});
+      await require('./test-comparison.cjs')(page,sample,advanced,axe);
       await page.locator('#reset').click();
       await upload(Buffer.from(JSON.stringify({...report,privateUrl:'secret'})));
       await page.locator('#report[data-mode=imported]').waitFor();

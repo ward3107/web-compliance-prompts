@@ -137,13 +137,23 @@
     });
   }
 
+  function activity(step) {
+    const signals = [];
+    for (const { provider, requests, cookies, retained = 0 } of restricted(step)) {
+      if (requests) signals.push({ kind: 'requests', subject: provider, value: requests });
+      if (cookies > retained) signals.push({ kind: 'cookies', subject: provider, value: cookies - retained });
+      if (retained) signals.push({ kind: 'retained', subject: provider, value: retained });
+    }
+    return signals;
+  }
+
   function assess(step, expected) {
     const issues = [];
     const allowed = permitted(step.phase);
-    const review = restricted(step);
-    if (review.some(m => m.requests)) issues.push('requests');
-    if (review.some(m => m.cookies > m.retained)) issues.push('cookies');
-    if (review.some(m => m.retained)) issues.push('retained');
+    const review = activity(step);
+    for (const kind of ['requests', 'cookies', 'retained']) {
+      if (review.some(signal => signal.kind === kind)) issues.push(kind);
+    }
     for (const item of step.loaders) {
       if (item.duplicate) issues.push('duplicate/' + item.tool);
       if (item.failures) issues.push('failed/' + item.tool);
@@ -211,6 +221,55 @@
       totalCookies: data.totalCookies, matches, result
     };
   }
+  // Counts and boolean findings have different units. For instance, a missing
+  // loader is a flag, not a request. Never compare aggregate verdicts alone.
+  function evidence(step) {
+    const signals = activity(step);
+    for (const issue of step.issues || []) {
+      const [kind, tool] = issue.split('/');
+      if (!tool) continue;
+      const value = kind === 'failed' ? step.loaders.find(l => l.tool === tool).failures : true;
+      signals.push({ kind, subject: tools[tool], value });
+    }
+    return new Map(signals.map(signal => [signal.kind + '/' + signal.subject, signal]));
+  }
+
+  function totals(step) {
+    return { requests: step.matches.reduce((n, m) => n + m.requests, 0),
+      cookies: step.totalCookies, banner: step.widgetVisible };
+  }
+
+  function compare(before, after) {
+    const a = validate(before), b = validate(after);
+    if (a.stopped || b.stopped) return { reason: 'incomplete' };
+    if (a.changedOrigin || b.changedOrigin) return { reason: 'redirect' };
+    if (a.phase !== b.phase || a.schema !== b.schema) return { reason: 'mode' };
+    if (a.pages !== b.pages || a.checkout !== b.checkout) return { reason: 'pages' };
+    const observationMs = a.observationMs ?? a.observationMsAfterDOMContentLoaded;
+    if (!observationMs || observationMs !== (b.observationMs ?? b.observationMsAfterDOMContentLoaded)) {
+      return { reason: 'duration' };
+    }
+    // An empty manifest explicitly expects no loaders. A missing one skips that check.
+    const toolSet = report => report.expected ? [...report.expected].sort().join(',') : null;
+    if (toolSet(a) !== toolSet(b)) return { reason: 'tools' };
+    const counts = { added: 0, ongoing: 0, absent: 0 };
+    // Validation enforces the complete canonical phase and page order on both sides.
+    const steps = (a.steps || [a]).map((first, index) => {
+      const second = b.steps ? b.steps[index] : b;
+      const left = evidence(first), right = evidence(second);
+      const findings = Array.from(new Set([...left.keys(), ...right.keys()]), key => {
+        const { kind, subject, value } = left.get(key) || right.get(key);
+        const empty = typeof value === 'boolean' ? false : 0;
+        const status = !left.has(key) ? 'added' : right.has(key) ? 'ongoing' : 'absent';
+        counts[status]++;
+        return { kind, subject, status, before: left.get(key)?.value ?? empty, after: right.get(key)?.value ?? empty };
+      });
+      return { phase: first.phase, page: first.page ?? 0, before: totals(first), after: totals(second), findings };
+    });
+    return { mode: a.schema === 3 ? 'advanced' : a.schema === 2 ? 'verify' : 'first',
+      observationMs, expected: a.expected ?? null, pages: a.pages ?? 0, checkout: a.checkout ?? false, counts, steps };
+  }
+
   return { requestProvider, cookieProvider, validate, manifest, tools, phases, toolList, flowReport,
-    destinations, plan, restricted };
+    destinations, plan, restricted, activity, compare };
 });

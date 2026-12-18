@@ -11,7 +11,8 @@ const { verifyConsent } = require('./verify-consent.cjs');
 const origin = 'https://scan-studio.invalid';
 const assets = new Map([
   ['/scan.html', 'text/html'], ['/scan.css', 'text/css'], ['/scan.js', 'text/javascript'],
-  ['/scan-report.js', 'text/javascript'], ['/scan-flow.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
+  ['/scan-report.js', 'text/javascript'], ['/scan-flow.js', 'text/javascript'],
+  ['/scan-compare.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
 ]);
 
 async function openStudio(browser, visitorOptions = {}) {

@@ -4,6 +4,7 @@
   const pick = ToolkitUI.pick;
   const { tools, phases, flowReport } = ScanReport;
   const labels = {
+    before_choice: ['First visit', 'ביקור ראשון'],
     before_reject: ['First visit', 'ביקור ראשון'],
     rejected: ['After rejection', 'לאחר דחייה'],
     before_accept: ['New visit', 'ביקור נפרד'],
@@ -60,16 +61,17 @@
     return el;
   }
 
+  function stepName(step) {
+    const phase = pick(...labels[step.phase]);
+    if (!step.page) return phase;
+    const place = step.page === 'checkout' ? pick('Checkout', 'תשלום') : pick('Page ', 'עמוד ') + step.page;
+    return place + ' · ' + phase;
+  }
+
   function render(report, container, actions) {
     container.replaceChildren();
     const { stopped, steps, expected } = report;
     const advice = new Set();
-    function stepName(step) {
-      const phase = pick(...labels[step.phase]);
-      if (!step.page) return phase;
-      const place = step.page === 'checkout' ? pick('Checkout', 'תשלום') : pick('Page ', 'עמוד ') + step.page;
-      return place + ' · ' + phase;
-    }
     if (report.schema === 3) {
       const order = ScanReport.plan(report.pages, report.checkout);
       const flagged = steps.filter(s => s.issues.length).length;
@@ -103,11 +105,11 @@
       if (observed.length) node(line, 'p', pick('Loader attempts — ', 'ניסיונות טעינה — ') + observed.join(', '));
       if (step.issues.length) {
         const warnings = node(line, 'div', '', 'issues');
+        const activity = ScanReport.activity(step);
         for (const issue of step.issues) {
           const [kind, tool] = issue.split('/');
           advice.add(kind);
-          const providers = ScanReport.restricted(step).filter(m => kind === 'requests' ? m.requests :
-            kind === 'cookies' ? m.cookies > m.retained : m.retained).map(m => m.provider);
+          const providers = activity.filter(m => m.kind === kind).map(m => m.subject);
           const subject = tool ? tools[tool] : providers.join(', ');
           node(warnings, 'span', pick(...hints[kind]) + ' — ' + subject);
         }
@@ -130,5 +132,5 @@
     steps[3].loaders.push({ tool: 'ga4', requests: 1, failures: 0, duplicate: false, error: false });
     return flowReport({ schema: 2, phase: 'consent_flow', observationMs: 3000, expected: ['ga4'], steps, stopped: null });
   }
-  window.ScanFlow = { render, example };
+  window.ScanFlow = { render, example, stepName, hints, fixes };
 })();

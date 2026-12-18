@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — before and after scan reports
+
+- Compare two complete first visits, consent checks or advanced scans in the desktop, hosted and offline viewers. Match findings by page, consent step, provider and issue type. Show counts for new, ongoing and no longer observed findings.
+- Reuse the previous result on a direct desktop rescan. Require confirmation of site and page order and reject inconsistent settings or incomplete scans.
+- Prepare a Hebrew or English client report with optional project details, recommended checks, a printable layout and a standalone HTML download.
+
 ## Unreleased — portable desktop scanner
 
 - Bundle a verified Node.js runtime, locked Playwright packages and launchers for Windows x64, Linux x64, Apple Silicon and Intel Macs. Use an installed browser with separate temporary profiles.

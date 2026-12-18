@@ -7,6 +7,7 @@
   let mode = desktop ? 'empty' : 'sample';
   let busy = false;
   let message = '';
+  const comparison = ScanCompare.setup(readReport, saveFile);
   const messages = {
     invalid: ['Enter an HTTP or HTTPS address without credentials.', 'הזינו כתובת HTTP או HTTPS ללא פרטי התחברות.'],
     running: ['Checking the page in a fresh browser…', 'העמוד נבדק בדפדפן נקי…'],
@@ -110,7 +111,8 @@
       'בדקו בנפרד דחייה וביטול הסכמה וחפשו בקשות שממשיכות להישלח.');
   }
 
-  function display(data, source) {
+  function display(data, source, previous = null) {
+    comparison.reset(data, previous);
     report = data;
     mode = source;
     status('');
@@ -120,7 +122,7 @@
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest']) $(id).disabled = value;
+    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest', 'view-pair']) $(id).disabled = value;
     if (!value) $('progress').hidden = true;
     $('report').setAttribute('aria-busy', String(value));
   }
@@ -161,6 +163,9 @@
     event.preventDefault();
     if (!desktop || busy) return;
     const address = $('target').value.trim();
+    // Changing the address or any option clears the active report. Only a
+    // direct rescan can supply a previous observation automatically.
+    const previous = mode === 'local' && !report.stopped && !report.changedOrigin ? report : null;
     display(null, 'empty');
     try {
       const url = new URL(address);
@@ -192,7 +197,7 @@
         catch { status('paths'); return; }
       }
       const result = ScanReport.validate(await window.runConsentScan(address, verify, expected, extra));
-      display(result, 'local');
+      display(result, 'local', previous);
       $('report').focus();
     } catch {
       status('failed');
@@ -202,6 +207,11 @@
     }
   });
 
+  async function readReport(file) {
+    if (file.size > 262144) throw new Error('Report too large');
+    return ScanReport.validate(JSON.parse(await file.text()));
+  }
+
   $('open').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async () => {
     const file = $('file').files[0];
@@ -210,8 +220,7 @@
     clearOptions();
     setBusy(true);
     try {
-      if (file.size > 262144) throw new Error();
-      display(ScanReport.validate(JSON.parse(await file.text())), 'imported');
+      display(await readReport(file), 'imported');
       $('report').focus();
     } catch {
       status('badFile');
@@ -225,20 +234,23 @@
     $(desktop ? 'target' : 'open').focus();
   });
   $('print').addEventListener('click', () => window.print());
+  $('compare-current').addEventListener('click', () => comparison.open(report));
   $('save').addEventListener('click', async () => {
     if (!report || mode === 'sample') return;
-    const name = 'consent-report.json';
     const data = new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' });
+    await saveFile(data, 'consent-report.json', 'JSON', '.json', status);
+  });
+  async function saveFile(data, name, description, extension, notify) {
     try {
       if (desktop) {
         // Playwright downloads otherwise live only until the control window closes.
         const handle = await window.showSaveFilePicker({
-          suggestedName: name, types: [{ description: 'JSON', accept: { 'application/json': ['.json'] } }]
+          suggestedName: name, types: [{ description, accept: { [data.type]: [extension] } }]
         });
         const file = await handle.createWritable();
         await file.write(data);
         await file.close();
-        status('saved');
+        notify('saved');
       } else {
         const link = document.createElement('a');
         link.download = name;
@@ -247,9 +259,9 @@
         setTimeout(() => URL.revokeObjectURL(link.href), 10000);
       }
     } catch (error) {
-      if (error.name !== 'AbortError') status('saveError');
+      if (error.name !== 'AbortError') notify('saveError');
     }
-  });
+  }
   window.addEventListener('toolkit:language', () => { render(); status(message); });
   render();
 })();
