@@ -16,6 +16,8 @@ from build_site import build, public_files
 class DistributionTests(unittest.TestCase):
     def test_worker_serves_only_the_static_build(self):
         config = json.loads((ROOT / 'wrangler.jsonc').read_text())
+        # Wrangler preview requires this even when there are no Preview bindings.
+        self.assertEqual(config.get('previews'), {})
         assets = (ROOT / config['assets']['directory']).resolve()
         self.assertEqual(assets, ROOT / 'generated' / 'worker-site')
         command = shlex.split(config['build']['command'])
