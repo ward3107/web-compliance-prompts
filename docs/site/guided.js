@@ -5,6 +5,67 @@
   var step = 0, toolkit, studio, documentStudio, theme = 'ocean';
   var themes = ToolkitThemes.presets;
   var platforms = ToolkitPlatforms;
+  var vendors = ToolkitTags.vendors;
+  var trackerKeys = Object.keys(vendors);
+  function trackerIds() {
+    var ids = {};
+    if (!$('tracker-panel').hidden) trackerKeys.forEach(function (key) {
+      var id = $('tracker-' + key).value.trim();
+      if (id) ids[key] = id;
+    });
+    return ids;
+  }
+  function trackerLabels(ids) {
+    return Object.keys(ids).map(function (key) {
+      return vendors[key].name + ' (' + ids[key] + ')';
+    }).join(' · ');
+  }
+  function refreshTrackers() {
+    var count = Object.keys(trackerIds()).length;
+    $('tracker-confirmation').hidden = !count;
+    $('tracker-count').textContent = count ? '(' + count + ')' : '';
+    $('tracker-approval').checked = false;
+    $('form-error').textContent = '';
+  }
+  function restoreTrackers(ids) {
+    trackerKeys.forEach(function (key) {
+      var input = $('tracker-' + key);
+      input.value = ids[key] || '';
+      input.removeAttribute('aria-invalid');
+    });
+    $('tracker-panel').open = Object.keys(ids).length > 0;
+    refreshTrackers();
+  }
+  function verifyTrackers() {
+    var ids = trackerIds();
+    if (!Object.keys(ids).length) return true;
+    function problem(el, message) {
+      $('tracker-panel').open = true;
+      $('form-error').textContent = message;
+      el.focus();
+      return false;
+    }
+    try { ToolkitTags.validate(ids); }
+    catch (error) {
+      var key = error.message, input = $('tracker-' + key);
+      input.setAttribute('aria-invalid', 'true');
+      return problem(input, ToolkitUI.pick('Check the public ID for ', 'בדקו את המזהה הציבורי של ') +
+        vendors[key].name + ' (' + vendors[key].example + ')');
+    }
+    if ($('answer-tracking').value !== 'yes') return problem($('answer-tracking'),
+      ToolkitUI.pick('Choose Yes for tracking tools or remove the IDs.', 'בחרו כן בשאלה על כלי מעקב או הסירו את המזהים.'));
+    if (!$('tracker-approval').checked) return problem($('tracker-approval'),
+      ToolkitUI.pick('Verify the IDs before including these tools.', 'אשרו את המזהים לפני הוספת הכלים.'));
+    return true;
+  }
+  function trackerNote(ids) {
+    if (!Object.keys(ids).length) return '';
+    return '<h2>' + ToolkitUI.pick('Configured tools', 'כלים שהוגדרו') + '</h2><p dir="ltr">' +
+      escape(trackerLabels(ids)) + '</p><p>' + ToolkitUI.pick(
+        'Analytics covers GA4 and Clarity. Marketing covers Meta and TikTok. GTM needs both. Check the public IDs, remove duplicate tags and verify permissions in the container. Test your real site before consent, after each choice and after withdrawal. Configure your CSP for the selected providers. The preview never loads them.',
+        'מדידה כוללת את GA4 ו־Clarity. שיווק כולל את Meta ו־TikTok. נדרש אישור לשתי הקטגוריות עבור GTM. בדקו מזהים, הסירו כפילויות ואמתו הרשאות במכל. בדקו את האתר לפני הסכמה, אחרי כל בחירה ואחרי ביטול. התאימו את מדיניות אבטחת התוכן לספקים שבחרתם. התצוגה המקדימה אינה טוענת אותם.'
+      ) + '</p>';
+  }
   function platformOptions() {
     var selected = $('platform').value || 'unknown';
     $('platform').replaceChildren();
@@ -17,6 +78,7 @@
   function platformHint() {
     var route = platforms.get($('platform').value) || platforms.get('unknown');
     var copy = platforms.text(route.id, ToolkitUI.language);
+    $('tracker-panel').hidden = !['files','plugin','framework'].includes(route.mode);
     $('platform-hint').textContent = copy.availability + ' · ' + copy.note;
     var url = new URL('platforms.html', location.href);
     url.searchParams.set('ui', ToolkitUI.language === 'he' ? 'he' : 'en');
@@ -41,11 +103,12 @@
   function project() {
     var values = {}; fields.forEach(function(id){values[id]=$(id).value.trim();});
     var response = {}; Object.keys(questions).forEach(function(key){response[key]=$('answer-'+key).value;});
-    return {format:'web-compliance-project',version:1,theme:theme,values:values,answers:response,studio:studio.state(),documents:documentStudio?documentStudio.state():undefined};
+    return {format:'web-compliance-project',version:1,theme:theme,values:values,answers:response,integrations:trackerIds(),studio:studio.state(),documents:documentStudio?documentStudio.state():undefined};
   }
   function config() {
     // A client's markets are not a visitor's verified location. Start opt-in everywhere.
-    return {textOverrides:studio?studio.copy():{},region:'auto',language:$('output-language').value,privacyPolicyUrl:$('privacy-url').value.trim(),brandColor:$('accent').value,ukFirstPartyAnalyticsExempt:false};
+    var ids=trackerIds(), language=$('output-language').value;
+    return {categoryDescriptions:ToolkitTags.descriptions(ids,language),textOverrides:studio?studio.copy():{},region:'auto',language:$('output-language').value,privacyPolicyUrl:$('privacy-url').value.trim(),brandColor:$('accent').value,ukFirstPartyAnalyticsExempt:false};
   }
   function luminance(hex) { var rgb=hex.slice(1).match(/../g).map(function(x){var v=parseInt(x,16)/255;return v<=.04045?v/12.92:Math.pow((v+.055)/1.055,2.4);});return rgb[0]*.2126+rgb[1]*.7152+rgb[2]*.0722; }
   function css() {
@@ -54,7 +117,7 @@
     if($('placement').value==='top') result+='.cc-root{top:0;bottom:auto}.cc-root .cc-banner{border-bottom:1px solid var(--cc-border);border-radius:0 0 '+r+'px '+r+'px}\n';
     if($('placement').value==='corner') result+='.cc-root{left:auto;right:16px;bottom:16px;width:min(440px,calc(100% - 32px));max-height:calc(100dvh - 32px)}.cc-root .cc-banner{border-bottom:1px solid var(--cc-border);border-radius:'+r+'px}\n';
     result+='.cc-root .cc-btn{border-radius:'+Math.min(r,16)+'px}\n';
-    return result+(studio?studio.css():'')+'.wct-preferences{position:fixed;inset-inline-end:16px;bottom:16px;z-index:2147482000;min-height:44px;padding:10px 16px;background:'+bg+';color:'+fg+';border:2px solid '+fg+';border-radius:8px;cursor:pointer;font:inherit}.wct-preferences:focus-visible{outline:3px solid '+fg+';outline-offset:3px}\n';
+    return result+(studio?studio.css():'')+'.wct-preferences{position:fixed;inset-inline-end:16px;bottom:16px;z-index:2147482000;min-height:44px;padding:10px 16px;background:'+bg+';color:'+fg+';border:2px solid '+fg+';border-radius:8px;cursor:pointer;font:inherit}.wct-preferences.wct-reload{bottom:auto;top:16px;max-width:min(360px,calc(100vw - 32px));white-space:normal}.wct-preferences:focus-visible{outline:3px solid '+fg+';outline-offset:3px}\n';
   }
   function contrast() {var a=luminance($('background').value),b=luminance($('foreground').value);return (Math.max(a,b)+.05)/(Math.min(a,b)+.05);}
   function preview() {if(studio)studio.syncLanguage();$('radius-value').textContent=$('radius').value;$('contrast').textContent=(contrast()>=4.5?t('ניגודיות הטקסט תקינה: '):t('בחרו צבעים מנוגדים יותר: '))+contrast().toFixed(2)+' / 4.5'; $('guided-preview').contentWindow.postMessage({type:'compliance-preview',config:config(),css:css(),name:$('business-name').value},location.protocol==='file:'?'*':location.origin); }
@@ -62,6 +125,7 @@
     var controls=document.querySelector('[data-step="'+current+'"]').querySelectorAll('input,select');
     for(var el of controls){ if(!el.checkValidity()){$('form-error').textContent=t('בדקו את השדה ״')+(document.querySelector('label[for="'+el.id+'"]')?.textContent||el.id)+t('״ לפני שממשיכים.');el.reportValidity();return false;} }
     if(current===0 && !httpUrl($('site-url').value.trim())) { $('form-error').textContent=t('הזינו כתובת אתר שמתחילה ב־https:// או http://, ללא פרטי כניסה.');$('site-url').focus();return false; }
+    if(current===1 && !verifyTrackers())return false;
     if(current===1 && !privacyUrl($('privacy-url').value.trim())) { $('form-error').textContent=t('הקישור למדיניות צריך להיות כתובת http/https או נתיב כמו /privacy.');$('privacy-url').focus();return false; }
     if(current===2 && contrast()<4.5){$('form-error').textContent=t('בחרו רקע וטקסט מנוגדים יותר לפני הכנת החבילה (לפחות 4.5).');return false;}
     return true;
@@ -93,6 +157,8 @@
   }
   function summary() {
     $('summary').replaceChildren();var name=document.createElement('p');name.textContent=$('business-name').value+' · '+t(marketNames[$('market').value]);$('summary').append(name);
+    var selected=trackerLabels(trackerIds());
+    if(selected){var list=document.createElement('p');list.dir='ltr';list.textContent=selected;$('summary').append(list);}
     var open=openQuestions();var info=document.createElement('p');info.textContent=open.length?open.length+t(' שאלות פתוחות ייכללו בתיק לבדיקה.'):t('התשובות הוזנו. עדיין נדרשות בדיקות באתר ובדיקה משפטית.');$('summary').append(info);
     var route=platforms.get($('platform').value),copy=platforms.text(route.id,ToolkitUI.language),wp=route.mode==='plugin',planning=route.mode==='conditional';
     $('installation-text').textContent=copy.name+' · '+copy.availability;
@@ -110,16 +176,17 @@
   function page(title,body) { return '<!doctype html><html lang="'+ToolkitUI.language+'" dir="'+(ToolkitUI.language==='he'?'rtl':'ltr')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>'+escape(title)+'</title><style>body{font-family:Arial,sans-serif;max-width:850px;margin:40px auto;padding:20px;line-height:1.8;color:#183348}h1{line-height:1.3}li{margin:8px 0}table{border-collapse:collapse;width:100%}td,th{padding:12px;border:1px solid #9aaab5;text-align:start;overflow-wrap:anywhere}@media print{body{margin:0}}</style><body><h1>'+escape(title)+'</h1>'+body+'</body></html>'; }
   function reviewReport() {
     var p=project();return page(t('תיק הכנה לבדיקה משפטית'),
-      uiHtml('<h2>נוסח הבאנר שהלקוח ערך</h2><p>שדות שלא נערכו משתמשים בנוסח המקורי של הטולקיט. יש לבדוק התאמה לפעילות האתר ומשמעות הכפתורים.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">')+escape(json(studio.copy()))+uiHtml('</pre><p>הוכן בתאריך ')+new Date().toISOString().slice(0,10)+uiHtml('. זהו סיכום תשובות הלקוח, לא חוות דעת או אישור משפטי. ניתן להדפיס או לשמור כ־PDF מתפריט הדפדפן.</p><h2>העסק והאתר</h2><table><tr><th>עסק</th><td>')+escape(p.values['business-name'])+uiHtml('</td></tr><tr><th>אתר</th><td>')+escape(p.values['site-url'])+uiHtml('</td></tr><tr><th>אימייל לפניות</th><td>')+escape(p.values['contact-email'])+uiHtml('</td></tr><tr><th>קהלי יעד</th><td>')+escape(t(marketNames[p.values.market]))+uiHtml('</td></tr></table><h2>תשובות הלקוח</h2><table>')+Object.keys(questions).map(function(key){return '<tr><th>'+escape(t(questions[key]))+'</th><td>'+escape(t(answers[p.answers[key]]))+'</td></tr>';}).join('')+uiHtml('</table><h2>שאלות להשלמה</h2><ul>')+openQuestions().map(function(q){return '<li>'+escape(q)+'</li>';}).join('')+uiHtml('</ul><h2>נושאים מוצעים לבדיקה</h2><ul>')+topics().map(function(q){return '<li>'+escape(q)+'</li>';}).join('')+uiHtml('</ul><p>האתר לא נסרק ולא נבדק אוטומטית. התוסף אינו מנהל את כלי המעקב הקיימים. יש להשוות את התשובות להתנהגות האמיתית באתר.</p><h2>תיעוד הביקורת המקצועית</h2><p>למילוי על ידי עורך הדין: שם ומדינות רלוונטיות; תאריך; גרסאות שנבדקו; היקף, הנחות והחרגות; ליקויים ותיקונים; מסמכים או חוות דעת שנמסרו. כל חבילות המקורות בטולקיט ממתינות לביקורת משפטית ואין לראות בהן רשימה מלאה של הדין החל.</p><p>אין כיום עורך דין שותף או מחיר מוסכם. הלקוח בוחר למי להעביר את התיק. לא נשלח מידע על ידי הטולקיט.</p>'));
+      trackerNote(p.integrations)+uiHtml('<h2>נוסח הבאנר שהלקוח ערך</h2><p>שדות שלא נערכו משתמשים בנוסח המקורי של הטולקיט. יש לבדוק התאמה לפעילות האתר ומשמעות הכפתורים.</p><pre style="white-space:pre-wrap;overflow-wrap:anywhere">')+escape(json(studio.copy()))+uiHtml('</pre><p>הוכן בתאריך ')+new Date().toISOString().slice(0,10)+uiHtml('. זהו סיכום תשובות הלקוח, לא חוות דעת או אישור משפטי. ניתן להדפיס או לשמור כ־PDF מתפריט הדפדפן.</p><h2>העסק והאתר</h2><table><tr><th>עסק</th><td>')+escape(p.values['business-name'])+uiHtml('</td></tr><tr><th>אתר</th><td>')+escape(p.values['site-url'])+uiHtml('</td></tr><tr><th>אימייל לפניות</th><td>')+escape(p.values['contact-email'])+uiHtml('</td></tr><tr><th>קהלי יעד</th><td>')+escape(t(marketNames[p.values.market]))+uiHtml('</td></tr></table><h2>תשובות הלקוח</h2><table>')+Object.keys(questions).map(function(key){return '<tr><th>'+escape(t(questions[key]))+'</th><td>'+escape(t(answers[p.answers[key]]))+'</td></tr>';}).join('')+uiHtml('</table><h2>שאלות להשלמה</h2><ul>')+openQuestions().map(function(q){return '<li>'+escape(q)+'</li>';}).join('')+uiHtml('</ul><h2>נושאים מוצעים לבדיקה</h2><ul>')+topics().map(function(q){return '<li>'+escape(q)+'</li>';}).join('')+uiHtml('</ul><p>האתר לא נסרק ולא נבדק אוטומטית. התוסף אינו מנהל את כלי המעקב הקיימים. יש להשוות את התשובות להתנהגות האמיתית באתר.</p><h2>תיעוד הביקורת המקצועית</h2><p>למילוי על ידי עורך הדין: שם ומדינות רלוונטיות; תאריך; גרסאות שנבדקו; היקף, הנחות והחרגות; ליקויים ותיקונים; מסמכים או חוות דעת שנמסרו. כל חבילות המקורות בטולקיט ממתינות לביקורת משפטית ואין לראות בהן רשימה מלאה של הדין החל.</p><p>אין כיום עורך דין שותף או מחיר מוסכם. הלקוח בוחר למי להעביר את התיק. לא נשלח מידע על ידי הטולקיט.</p>'));
   }
   function instructions(wp) {
     var route=platforms.get($('platform').value),copy=platforms.text(route.id,ToolkitUI.language),code=platforms.snippet(route.id);
     var details='<h2>'+escape(copy.name)+'</h2><p>'+escape(copy.availability)+'</p><p>'+escape(copy.note)+'</p><ol>'+copy.steps.map(function(text){return '<li>'+escape(text)+'</li>';}).join('')+'</ol>';
+    details+=trackerNote(trackerIds());
     if(code)details+='<pre dir="ltr" style="white-space:pre-wrap;overflow-wrap:anywhere;text-align:left">'+escape(code)+'</pre>';
     if(route.mode==='files')details+='<p>'+escape(ToolkitUI.pick('Open preview.html for a local preview, and use embed.html.txt for embedding. Upload only the four runtime files. Keep project files and review documents private.','פתחו preview.html לתצוגה מקומית, והשתמשו ב־embed.html.txt להטמעה. העלו רק את ארבעת קובצי הריצה. שמרו את קובצי הפרויקט והבדיקה באופן פרטי.'))+'</p>';
     if(route.mode==='framework')details+='<p>'+escape(ToolkitUI.pick('Runtime files: cookie-consent.js, cookie-consent.css, theme.css, install.js and mount-banner.js. Load the single bootstrap once. Do not also add embed.html.txt and the two scripts separately.','קובצי הריצה: cookie-consent.js, cookie-consent.css, theme.css, install.js ו־mount-banner.js. טענו רק את הטוען פעם אחת. אל תוסיפו במקביל הטמעה נפרדת של שני הסקריפטים.'))+'</p>';
     details+='<ul>'+route.docs.map(function(doc){return '<li><a rel="noreferrer" href="'+escape(doc[1])+'">'+escape(doc[0])+'</a></li>';}).join('')+'</ul>';
-    return page(t('התקנה ובדיקה באתר'),uiHtml('<p>עבור ')+escape($('business-name').value)+' — '+escape($('site-url').value)+'</p>'+details+uiHtml('<h2>רשימת בדיקות למתקין</h2><ul><li>בחלון פרטי, בדקו קבלה, דחייה, שינוי העדפות וטעינה חוזרת.</li><li>ודאו שקישור מדיניות הפרטיות קיים ומתאים לעסק.</li><li>בדקו מקלדת, נייד וכיוון הכתיבה.</li><li>הסירו טעינה ישירה של כלי מעקב. רשמו כל כלי באמצעות CookieConsent.registerTracker לפי קטגוריה וחברו את אות הביטול לעצירתו. האירוע compliance:consent זמין גם למערכות קיימות. בדקו בקשות רשת לפני הסכמה ואחרי ביטולה. אין חסימה אוטומטית של קוד מתוספים אחרים.</li><li>הבאנר מתחיל ב־opt-in לכל המבקרים. בחירת מדינות בשאלון אינה זיהוי מיקום המבקר.</li></ul><h2>בדיקה משפטית</h2><p>פנו לעורך דין מתאים ובקשו בדיקת המסמכים וההתנהגות הרלוונטית באתר. אין כאן אישור משפטי.</p>'));
+    return page(t('התקנה ובדיקה באתר'),uiHtml('<p>עבור ')+escape($('business-name').value)+' — '+escape($('site-url').value)+'</p>'+details+uiHtml('<h2>רשימת בדיקות למתקין</h2><ul><li>בחלון פרטי, בדקו קבלה, דחייה, שינוי העדפות וטעינה חוזרת.</li><li>ודאו שקישור מדיניות הפרטיות קיים ומתאים לעסק.</li><li>בדקו מקלדת, נייד וכיוון הכתיבה.</li><li>הסירו טעינה ישירה של כלי מעקב. רשמו רק כלים שלא הוגדרו באשף באמצעות CookieConsent.registerTracker וחברו את אות הביטול לעצירתם. האירוע compliance:consent זמין גם למערכות קיימות. בדקו בקשות רשת לפני הסכמה ואחרי ביטולה. אין חסימה אוטומטית של קוד מתוספים אחרים.</li><li>הבאנר מתחיל ב־opt-in לכל המבקרים. בחירת מדינות בשאלון אינה זיהוי מיקום המבקר.</li></ul><h2>בדיקה משפטית</h2><p>פנו לעורך דין מתאים ובקשו בדיקת המסמכים וההתנהגות הרלוונטית באתר. אין כאן אישור משפטי.</p>'));
   }
   function installation() {
     var route=platforms.get($('platform').value);
@@ -128,13 +195,14 @@
       var plan={'START-HERE.html':instructions(false),'PLATFORM.json':json(platforms.manifest(route.id)),'STATUS.txt':'PLANNING ONLY. No native connector, consent API bridge or verified installation is included. Keep the existing consent solution until integration is implemented and tested.'};
       save(ToolkitZip(plan),'web-compliance-'+route.id+'-plan.zip');$('download-status').textContent=ToolkitUI.pick('Integration plan prepared. No installation or consent synchronization has been performed.','תוכנית השילוב הוכנה. לא בוצעה התקנה או סנכרון הסכמה.');return;
     }
+    if(!verifyTrackers()){show(1);verifyTrackers();return;}
     if(contrast()<4.5 || !$('privacy-url').value.trim() || $('market').value==='unknown')return;
     var wp=route.mode==='plugin',prefix=wp?'web-compliance/':'',files={};
     ['cookie-consent.js','cookie-consent.css'].forEach(function(name){files[prefix+name]=toolkit.files['widgets/cookie-consent/'+name];});
-    files[prefix+'theme.css']=css();files[prefix+'install.js']=ToolkitInstall.script(config());files[prefix+'LICENSE']=toolkit.files.LICENSE;
+    files[prefix+'theme.css']=css();files[prefix+'install.js']=ToolkitTags.build(ToolkitInstall,config(),trackerIds());files[prefix+'LICENSE']=toolkit.files.LICENSE;
     if(wp)files[prefix+'web-compliance.php']=toolkit.files['integrations/wordpress/web-compliance.php'];
     files[prefix+'START-HERE.html']=instructions(wp);
-    files[prefix+'PLATFORM.json']=json(platforms.manifest(route.id));
+    files[prefix+'PLATFORM.json']=json(Object.assign(platforms.manifest(route.id),{configured_trackers:Object.keys(trackerIds())}));
     files[prefix+'preview.html']=ToolkitInstall.preview($('output-language').value);
     if(route.mode==='framework'){
       files['mount-banner.js']=ToolkitInstall.bootstrap();files['integration-example.txt']=platforms.snippet(route.id);
@@ -157,6 +225,9 @@
     try {
       if(file.size>600000)throw new Error();var value=JSON.parse(await file.text());
       if(value.format!=='web-compliance-project'||value.version!==1||!Object.hasOwn(themes,value.theme)||!value.values||!value.answers)throw new Error();
+      var ids=ToolkitTags.validate(value.integrations===undefined?{}:value.integrations);
+      if(Object.keys(ids).length && (value.answers.tracking!=='yes' ||
+        !['files','plugin','framework'].includes(platforms.get(value.values.platform)?.mode)))throw new Error();
       if(value.documents!==undefined)documentStudio.validate(value.documents);
       if(value.studio!==undefined)studio.validate(value.studio);
       var defaults={background:themes[value.theme].colors[1],foreground:themes[value.theme].colors[2],radius:String(themes[value.theme].radius),font:themes[value.theme].font};
@@ -165,12 +236,31 @@
       if(!/^#[0-9a-f]{6}$/i.test(value.values.accent)||!httpUrl(value.values['site-url'])||!privacyUrl(value.values['privacy-url']))throw new Error();
       if(!/^#[0-9a-f]{6}$/i.test(value.values.background)||!/^#[0-9a-f]{6}$/i.test(value.values.foreground)||!/^([0-9]|1[0-9]|2[0-8])$/.test(value.values.radius))throw new Error();
       Object.keys(questions).forEach(function(key){if(!Object.hasOwn(answers,value.answers[key]))throw new Error();});
-      fields.forEach(function(id){$(id).value=value.values[id];});Object.keys(questions).forEach(function(key){$('answer-'+key).value=value.answers[key];});theme=value.theme;studio.restore(value.studio);documentStudio.restore(value.documents);markTheme();platformHint();show(0);$('load-status').textContent=t('הפרויקט נטען. אפשר לבדוק ולעדכן את הפרטים.');
+      fields.forEach(function(id){$(id).value=value.values[id];});Object.keys(questions).forEach(function(key){$('answer-'+key).value=value.answers[key];});theme=value.theme;studio.restore(value.studio);documentStudio.restore(value.documents);markTheme();platformHint();restoreTrackers(ids);show(0);$('load-status').textContent=t('הפרויקט נטען. אפשר לבדוק ולעדכן את הפרטים.');
     } catch(error) {$('load-status').textContent=t('הקובץ אינו פרויקט תקין מהמערכת. בחרו קובץ JSON ששמרתם כאן (עד 600KB).');}
     event.target.value='';
   }
   function markTheme(){document.querySelectorAll('[data-theme]').forEach(function(button){button.setAttribute('aria-pressed',String(button.dataset.theme===theme));});}
   Object.keys(questions).forEach(function(key){var label=document.createElement('label'),select=document.createElement('select');select.id='answer-'+key;label.htmlFor=select.id;label.textContent=t(questions[key]);Object.keys(answers).forEach(function(answer){var option=document.createElement('option');option.value=answer;option.textContent=answers[answer];select.append(option);});select.value='unknown';$('business-questions').append(label,select);});
+  trackerKeys.forEach(function (key) {
+    var input=$('tracker-'+key);
+    input.dir='ltr';
+    input.placeholder=vendors[key].example;
+    input.autocomplete='off';
+    input.spellcheck=false;
+    input.maxLength=64;
+    input.addEventListener('input',function(){
+      input.removeAttribute('aria-invalid');
+      if(input.value.trim())$('answer-tracking').value='yes';
+      refreshTrackers();
+    });
+  });
+  $('clear-trackers').addEventListener('click',function(){restoreTrackers({});$('tracker-panel').querySelector('summary').focus();});
+  $('answer-tracking').addEventListener('change',function(){
+    if(this.value==='yes'||Object.keys(trackerIds()).length)$('tracker-panel').open=true;
+    refreshTrackers();
+  });
+  $('site-url').addEventListener('input',refreshTrackers);
   studio=ToolkitStudio($('copy-studio'),function(){return $('output-language').value;},preview);
   documentStudio=ToolkitDocumentStudio($('document-studio'),project,save);
   $('output-language').addEventListener('change',function(){studio.syncLanguage();});
@@ -190,7 +280,7 @@
   if(ToolkitUI.language==='he')$('market').value='il';
   platformOptions();
   if(platforms.get(params.get('platform'))){$('platform').value=params.get('platform');platformHint();}
-  $('platform').addEventListener('change',platformHint);
+  $('platform').addEventListener('change',function(){platformHint();refreshTrackers();});
   $('preview-again').addEventListener('click',preview);
   $('download-install').addEventListener('click',installation);$('download-review').addEventListener('click',reviewDownload);
   $('fix-details').addEventListener('click',function(){if($('platform').value==='unknown'){show(0);$('platform').focus();return;}show(1);if(!$('privacy-url').value.trim())$('privacy-url').focus();else $('market').focus();});

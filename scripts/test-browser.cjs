@@ -64,6 +64,7 @@ async function main() {
             throw error;
           } finally { await context.close(); }
         }
+        await require('./test-integrations.cjs')(scenario, base);
         if (name === 'chromium') {
           await scenario('desktop scanner validates addresses and isolates visitor pages', async () => {
             const studio = await openStudio(browser);

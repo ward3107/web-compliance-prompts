@@ -45,3 +45,22 @@
 .guided-page.journey-page .wizard-actions{position:sticky;bottom:0;background:white;padding:16px 0 4px;margin-top:28px;border-color:var(--line);align-items:center;z-index:2;box-shadow:0 -10px 12px white}.wizard-actions #next-hint{margin:0;color:var(--muted);font-size:.83rem}.guided-page.journey-page .wizard-actions .button{min-width:100px}.guided-page.journey-page .installation-card{border:1px solid var(--line);background:#f8fcf9;padding:22px;border-radius:14px}.installation-next{border-top:1px solid var(--line);padding-top:22px;margin-top:24px}.installation-next h3{margin:0 0 14px}.guided-page.journey-page #install-steps{padding-inline-start:22px}.guided-page.journey-page .status-list{font-size:.88rem;background:var(--wash);padding:16px 32px}.guided-page.journey-page .legal-card{background:white;border-color:var(--line)}.optional-heading{margin-top:32px}.guided-page.journey-page #document-studio{margin-top:20px}.guided-page.journey-page .theme-gallery button[aria-pressed=true]{border-color:var(--accent)}.guided-page.journey-page .theme-sample{height:98px;padding:10px}.guided-page.journey-page details>div{padding-inline:18px}.guided-page.journey-page #contrast{font-size:.9rem}.guided-page.journey-page iframe{scroll-margin-bottom:90px}
 @media(max-width:900px){.guided-page.journey-page .guided-layout{grid-template-columns:minmax(0,1fr)}.guided-page.journey-page .guide-rail{position:static;padding-top:0}.guided-page.journey-page .rail-result{margin:14px 0}.guided-page.journey-page .guide-rail #help-text{max-width:65ch}}
 @media(max-width:600px){.guided-page.journey-page .guided-intro{padding-top:24px}.guided-page.journey-page #setup{padding:22px 16px;border-radius:14px}.guided-page.journey-page .progress li{font-size:.77rem;padding-inline:0}.guided-page.journey-page .progress{gap:4px;margin-bottom:18px}.guided-page.journey-page .wizard-actions{margin-inline:-6px;padding:14px 6px max(8px,env(safe-area-inset-bottom));flex-wrap:wrap;gap:10px}.wizard-actions #next-hint{display:none}.guided-page.journey-page .wizard-actions #next{flex:1}.guided-page.journey-page .installation-card{padding:18px 14px}.guided-page.journey-page .step>h2{font-size:1.33rem}.guided-page.journey-page .step-description{font-size:.9rem}.guided-page.journey-page .guide-rail{border-top:1px solid var(--line);padding-top:22px}.guided-page.journey-page .two-fields{gap:0}}
+
+#tracker-panel {
+  margin-block: 24px;
+  padding: 18px;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: #fff;
+}
+#tracker-panel summary { font-weight: 700; cursor: pointer; color: var(--accent) }
+#tracker-panel h3 { margin: 22px 0 0; font-size: 1.05rem }
+#tracker-panel .two-fields { grid-template-columns: repeat(2, minmax(0, 1fr)) }
+#tracker-panel label[dir=ltr] { text-align: left }
+#tracker-panel input[aria-invalid=true] { border: 2px solid #9a2525 }
+#tracker-confirmation { padding: 14px; background: var(--wash); border-radius: 12px }
+#tracker-confirmation label { display: flex; align-items: flex-start; gap: 12px; cursor: pointer }
+#tracker-panel #tracker-approval { min-height: 20px; width: 20px; height: 20px; flex: none; accent-color: var(--accent); margin-top: 3px }
+@media (max-width: 640px) {
+  #tracker-panel .two-fields { grid-template-columns: 1fr; gap: 0 }
+}

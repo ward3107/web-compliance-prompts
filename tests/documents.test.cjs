@@ -25,3 +25,15 @@ test('maximum form inputs fit editor and project limits',()=>{
  for(const text of Object.values(result.documents))assert.ok(text.length<20000);
  assert.ok(Buffer.byteLength(JSON.stringify({details,documents:result.documents,snapshot:result.facts}))<600000);
 });
+
+test('tracker edits invalidate privacy facts and show selected providers without publishing IDs', () => {
+ const tagged={...project,answers:{...project.answers,tracking:'yes'},integrations:{ga4:'G-1234567890',clarity:'abcdefghij',gtm:'GTM-ABCD123'}};
+ const built=engine.build(tagged,{});
+ assert.match(built.documents.privacy,/Google Analytics 4/);
+ assert.match(built.documents.privacy,/Microsoft Clarity/);
+ assert.match(built.documents.privacy,/Google Tag Manager/);
+ assert.doesNotMatch(built.documents.privacy,/G-1234567890|GTM-ABCD123|Meta Pixel/);
+ tagged.integrations.ga4='G-0000000001';
+ assert.notDeepEqual(built.facts,engine.facts(tagged,{}));
+ assert.deepEqual(engine.facts({...project,integrations:{}},{}),engine.facts(project,{}));
+});

@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — optional tracking integrations
+
+- Connect GA4, Google Tag Manager, Meta Pixel, Microsoft Clarity and TikTok Pixel in guided WordPress, HTML and framework exports. Keep tracking off by default and previews isolated.
+- Apply Google Consent Mode v2 before Google loaders, gate GTM on both categories and offer a reload after GTM or Clarity withdrawal.
+- Validate public IDs, require confirmation after importing a project and flag existing document drafts when integrations change.
+- Test consent changes, delayed loads, GPC, duplicate installation and WordPress with intercepted vendor requests.
+
 ## Unreleased — consent and tracking checks
 
 - Add a bilingual desktop scanner, downloadable scanner ZIP and local JSON report viewer in both editions of the studio. The viewer shows recommendations and printable results.

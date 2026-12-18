@@ -4,13 +4,31 @@ const {scanPage}=require('./scan-consent.cjs');
 async function main(){const browser=await chromium.launch();try{
  const context=await browser.newContext(),page=await context.newPage(),base='http://127.0.0.1:8766';
  await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('qa-admin');await page.locator('#user_pass').fill('local-qa-admin-only-123!');await page.locator('#wp-submit').click();await page.waitForURL(/wp-admin/);
- await page.goto(base+'/wp-admin/plugin-install.php?tab=upload');await page.locator('#pluginzip').setInputFiles(path.resolve('test-results/guided-chromium-wordpress.zip'));await page.locator('#install-plugin-submit').click();
+ await page.goto(base+'/wp-admin/plugin-install.php?tab=upload');await page.locator('#pluginzip').setInputFiles(path.resolve('test-results/with-trackers-chromium.zip'));await page.locator('#install-plugin-submit').click();
  await page.getByRole('link',{name:'Activate Plugin',exact:true}).click();
  const visitor=await browser.newPage();
+ const vendors=[];
+ await visitor.route('**/*',route=>{
+   const url=new URL(route.request().url());
+   if(url.origin===base)return route.continue();
+   if(route.request().resourceType()==='script')vendors.push(url.hostname);
+   return route.fulfill({contentType:'text/javascript',body:''});
+ });
  const report=await scanPage(visitor,base+'/');
  assert.equal(report.widgetVisible,true);
  assert.deepEqual(report.matches,[]);
  assert.equal(await visitor.evaluate(()=>typeof CookieConsent.registerTracker),'function');
+ assert.deepEqual(vendors,[]);
+ await visitor.locator('[data-cc=accept]').click();
+ await visitor.waitForFunction(()=>window.fbq?.queue.length===3 && window.ttq?.some(e=>e[0]==='page') &&
+   window.clarity?.q && window.dataLayer?.some(e=>e[0]==='config') && window.dataLayer.some(e=>e.event==='gtm.js'));
+ assert.deepEqual(vendors.sort(),['analytics.tiktok.com','connect.facebook.net','www.clarity.ms',
+   'www.googletagmanager.com','www.googletagmanager.com']);
+ await visitor.locator('#wct-preferences').click();
+ await visitor.locator('[data-cc=reject]').click();
+ vendors.length=0;
+ await visitor.reload({waitUntil:'networkidle'});
+ assert.deepEqual(vendors,[]);
  await visitor.close();
  await page.goto(base+'/');await page.getByRole('button',{name:'דחיית הכול',exact:true}).click();await page.getByRole('button',{name:'הגדרות עוגיות',exact:true}).click();await page.getByRole('button',{name:'דחיית הכול',exact:true}).waitFor();
  const style=await page.locator('.cc-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--cc-bg').trim());assert.equal(style,'#152435');
