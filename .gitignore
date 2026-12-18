@@ -13,6 +13,7 @@ node_modules/
 # Local build/test output and reusable profiles with private business details
 test-results/
 generated/
+.wrangler/
 project-profile.json
 __pycache__/
 *.pyc
