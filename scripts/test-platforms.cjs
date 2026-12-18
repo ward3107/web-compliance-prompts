@@ -105,11 +105,17 @@ async function main(){
    const context=await browser.newContext(),page=await context.newPage();
    await page.goto(base+'/host.html');await page.waitForFunction(()=>window.runtimeReady===1);
    assert.deepEqual(await page.evaluate(()=>window.choices[0]),{analytics:false,marketing:false});
+   await page.evaluate(()=>{
+    window.trackerStarts=0;
+    CookieConsent.registerTracker('analytics',signal=>{window.trackerStarts++;window.trackerSignal=signal;});
+   });
+   assert.equal(await page.evaluate(()=>window.trackerStarts),0);
    await page.locator('[data-cc=accept]').click();
    const before=counts['/runtime/install.js'];
    await page.evaluate(()=>{history.pushState({},'','/host.html?route=two');document.getElementById('route-content').textContent='Second route';for(let i=0;i<2;i++){const s=document.createElement('script');s.src='/runtime/mount-banner.js';document.head.append(s);}});
    await page.waitForLoadState('networkidle');assert.equal(await page.locator('#wct-preferences').count(),1);assert.equal(counts['/runtime/install.js'],before);
    await page.locator('#wct-preferences').click();await page.locator('[data-cc=reject]').click();
+   assert.equal(await page.evaluate(()=>window.trackerStarts===1&&window.trackerSignal.aborted),true);
    assert.deepEqual(await page.evaluate(()=>window.choices.at(-1)),{analytics:false,marketing:false});
    await page.reload();await page.waitForFunction(()=>window.runtimeReady===1);assert.equal(await page.locator('.cc-root').count(),0);
    await page.locator('#wct-preferences').click();assert.equal(await page.locator('.cc-root').count(),1);

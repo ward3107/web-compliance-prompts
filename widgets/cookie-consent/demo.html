@@ -90,7 +90,7 @@
     document.getElementById('reset').addEventListener('click', function () {
       try { localStorage.removeItem('cc_consent_v1'); } catch (e) {}
       window.dataLayer.length = 0; render();
-      CookieConsent._root && CookieConsent._destroy();
+      CookieConsent.dispose();
     });
   </script>
 </body>

@@ -74,8 +74,8 @@
     }).catch(function (error) {
       // A successful HTTP response can still throw while evaluating. Reload
       // both scripts on the next explicit attempt, including partial init.
-      if (ownedConsent && window.CookieConsent === ownedConsent && typeof ownedConsent._destroy === 'function') {
-        try { ownedConsent._destroy(); } catch (ignore) {}
+      if (ownedConsent && window.CookieConsent === ownedConsent && typeof ownedConsent.dispose === 'function') {
+        try { ownedConsent.dispose(); } catch (ignore) {}
       }
       var preferences = document.getElementById('wct-preferences');
       if (installAttempted && preferences && preferences !== previousPreferences) preferences.remove();

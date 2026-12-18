@@ -60,7 +60,7 @@ The universal package contains `cookie-consent.js`, `cookie-consent.css`, `theme
 <script defer src="/web-compliance/install.js"></script>
 ```
 
-Change the paths if you use another directory. The generated installer creates a persistent cookie-preferences button automatically. Listen for `compliance:consent` to integrate your trackers; see the [widget integration guide](widgets/cookie-consent/README.md). Ensure consent defaults and tracker blocking run before any tracker, including tags loaded in the head. Installing this snippet alone does not establish that ordering for other code.
+Change the paths if you use another directory. The generated installer creates a persistent cookie-preferences button automatically. Replace direct tag loads with [CookieConsent.registerTracker](widgets/cookie-consent/README.md#wiring-your-tags) and stop each integration on abort. Consent changes propagate across tabs that share storage. Existing integrations can still listen for `compliance:consent`. The snippet cannot stop scripts loaded independently, including tags in the head.
 
 To remove the universal integration, remove the snippet and its four files. For WordPress, deactivate and delete the plugin. This does not remove third-party trackers or visitors' existing consent records.
 
@@ -84,7 +84,8 @@ To remove the universal integration, remove the snippet and its four files. For 
 | Legal-review packet | Locally generated project facts, open questions, sources and draft documents; never sent automatically |
 | Other templates | Implementation prompts, **not automatically installed features** |
 | WordPress adapter | Banner, persistent preferences button and administrator settings; no automatic policy-page publishing |
-| Production scanning, automatic tracker discovery/blocking, billing, monitoring, lawyer booking | **Not implemented** |
+| Local scanner and report viewer | Enter a URL on the desktop, check one authorized page before consent and open aggregate JSON reports in the online or offline studio |
+| Automatic blocking of independent plugins, billing, monitoring, lawyer booking | **Not implemented** |
 | Legal approval or accessibility certification | **Not provided** |
 
 Generated installation packages start in **opt-in mode for every visitor**, including packages for US/California businesses. A target market is not a visitor's verified location. The standalone widget API retains explicit regional modes for developers who have verified applicability; the [developer demo](https://ward3107.github.io/web-compliance-prompts/demo.html) can simulate those modes.
@@ -150,6 +151,22 @@ python scripts/generate.py --profile project-profile.json --artifact cookie-bann
 ```
 
 Start from the [synthetic example profiles](examples/profiles/). Missing facts or unsupported markets fail explicitly; `--allow-missing` produces a marked incomplete draft. `--date YYYY-MM-DD` makes generation reproducible. The manifest records source hashes, scope, conflicts and pending review. It is not a legal sign-off.
+
+### Check a page before consent
+
+Select **Check tracking before consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
+
+Use a trusted site you own or have permission to test. Run these commands in the extracted scanner directory or the source checkout with Node.js 22+ installed.
+
+~~~sh
+npm ci --ignore-scripts
+npx playwright install chromium
+npm run scan:studio
+~~~
+
+For command-line use, replace the last command with `npm run --silent scan:consent -- https://example.org/ > report.json`, substituting the authorized URL. Both modes open a fresh Chromium session, execute page scripts and observe network requests through three seconds after DOMContentLoaded. Neither clicks the banner. The site and embedded services receive normal visits. Keep sensitive URLs out of command history. Never expose the CLI as a service accepting untrusted URLs.
+
+The JSON report gives the visibility of this widget, origin changes, total cookies and counts by recognized provider. It omits raw URLs and cookie names and values. Exit code 1 means signatures to review, 0 means no recognized signatures observed and 2 means the scan was incomplete. Requests include attempts that may have failed. A tag loader can be benign. Delayed, proxied, server-side and unknown trackers can escape detection. Verify rejection, withdrawal, real tags and GPC separately. The studio never scans a questionnaire URL.
 
 ### Development and verification
 

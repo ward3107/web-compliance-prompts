@@ -95,8 +95,45 @@ and pass the matching region.
 
 ## Wiring your tags
 
-The widget only manages **consent signals** — it does not load GA4 or the Meta
-pixel for you. In GTM, gate your tags on Consent Mode (analytics tags require
+Remove the original script, preload, pixel and any duplicate plugin or tag
+manager trigger first. Load this code once after `cookie-consent.js`. It can
+run before or after `init`. With the framework loader, register on
+`compliance:installation-ready` or once the installation is already ready.
+
+~~~js
+const unregister = CookieConsent.registerTracker('analytics', async signal => {
+  // Your module must have no tracking side effects at import time.
+  const analytics = await import('/assets/analytics.js');
+  if (signal.aborted) return;
+  signal.addEventListener('abort', () => analytics.stop(), { once: true });
+  analytics.start();
+});
+// At permanent component unmount, call unregister() to stop and remove it.
+~~~
+
+Supply your own module and implement its shutdown using the provider's API.
+Use a separate registration for `marketing`. Each registration starts once per
+allowed period and receives a new AbortSignal on re-grant. Pass it to `fetch`
+and event listeners, check it after asynchronous work, and clear timers on
+abort. A signal cannot undo a request already sent, unload arbitrary JavaScript
+or delete vendor cookies. Review storage cleanup separately. Avoid prefetching
+these modules in your build.
+
+The gate uses the same effective permissions as `onChange`, including GPC.
+Generated installations default to opt-in. Explicit US opt-out or UK exemption
+settings may start permitted categories on the first visit. Never enable the
+UK option for third-party analytics. Each tab rechecks its saved choice on
+storage events and back/forward cache restoration. Tabs must share the origin,
+storage partition, key and region. Missing, invalid or expired records during
+sync stop both categories and prompt again. Background tabs can process events
+and expiry timers late. Blocked storage prevents synchronization.
+
+Use `CookieConsent.dispose()` for full widget teardown. It aborts registrations
+and removes listeners and the dialog, preserving the visitor's saved decision.
+Closing the dialog alone leaves trackers and synchronization under consent control.
+
+For existing integrations, the installer still dispatches `compliance:consent`.
+Avoid wiring the same tag twice. In GTM, gate your tags on Consent Mode (analytics tags require
 `analytics_storage`, ad tags require `ad_storage`) or trigger them on the
 `cookie_consent_update` dataLayer event. Outside GTM, read the `onChange`
 callback and load tags yourself only when the matching flag is true.

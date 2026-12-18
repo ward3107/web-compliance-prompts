@@ -232,6 +232,32 @@ async function main(){
       await page.locator('#mcp-path').fill('/Users/example/toolkit/mcp/server.mjs');await page.locator('#connection-form button').click();
       await page.evaluate(axe);const connectionAudit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));assert.deepEqual(connectionAudit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
       await page.setViewportSize({width:320,height:740});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.goto(offline?pathToFileURL(path.join(out,'studio/scan.html')).href:base+'/scan.html');
+      assert.equal(await page.locator('#report').getAttribute('data-mode'),'sample');
+      assert.equal(await page.locator('#target').isVisible(),false);
+      assert.equal(await page.locator('#save').isVisible(),false);
+      await page.locator('[data-ui-language=he]').click();
+      await page.setViewportSize({width:320,height:760});
+      assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      const report={phase:'before_choice',widgetVisible:false,changedOrigin:true,totalCookies:1,
+        observationMsAfterDOMContentLoaded:3000,result:'review_required',
+        matches:[{provider:'Meta Pixel',requests:2,cookies:1}]};
+      const upload=buffer=>page.locator('#file').setInputFiles({name:'report.json',mimeType:'application/json',buffer});
+      await upload(Buffer.from(JSON.stringify({...report,privateUrl:'secret'})));
+      await page.locator('#report[data-mode=imported]').waitFor();
+      assert.equal(await page.locator('#requests').textContent(),'2');
+      assert.equal(await page.locator('#banner').textContent(),'לא נראה');
+      await page.evaluate(axe);
+      const scanAudit=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));
+      assert.deepEqual(scanAudit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.failureSummary)})),[]);
+      const saved=page.waitForEvent('download');await page.locator('#save').click();
+      assert.deepEqual(JSON.parse(fs.readFileSync(await (await saved).path(),'utf8')),report);
+      for(const invalid of [Buffer.from('{'),Buffer.alloc(65537)]){
+        await upload(invalid);
+        await page.locator('#status[data-error=true]').waitFor();
+        assert.equal(await page.locator('#findings').isVisible(),false);
+      }
       assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);await context.close();
       console.log(`${name} ${offline?'offline':'online'}: complete catalog, preview, design transfer, CSP, a11y, mobile and universal package passed`);
     }}finally{await browser.close();}

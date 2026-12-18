@@ -16,7 +16,7 @@ For developers using an AI editor, the separate [MCP connection page](https://wa
 
 Choose “מערכת אחרת” in the wizard. Extract the package and open `preview.html` locally. Upload only `cookie-consent.js`, `cookie-consent.css`, `theme.css`, and `install.js` to `/web-compliance/`. Copy `embed.html.txt` into the site's custom HTML/layout. The installer creates the preferences button itself and guards against duplicate initialization. A closed platform must allow custom scripts; this is not an automatic integration with every website builder.
 
-Load the files once in the browser shell for SPAs. Connect tracker start/stop behavior to `compliance:consent` and ensure defaults are applied before trackers execute. Remove the snippet and four files to uninstall. WordPress users still use the normal ZIP upload flow.
+Load the files once in the browser shell for SPAs. Replace direct tracker loads with [category registrations](../widgets/cookie-consent/README.md#wiring-your-tags) and implement shutdown on abort. Existing integrations can still use `compliance:consent`. Remove the snippet and four files to uninstall. WordPress users still use the normal ZIP upload flow.
 
 
 The [guided flow](https://ward3107.github.io/web-compliance-prompts/start.html) is the entry point for clients who do not work with source code. The advanced customizer remains available.
@@ -33,11 +33,12 @@ The [guided flow](https://ward3107.github.io/web-compliance-prompts/start.html) 
 - Business answers and the private contact email are excluded from the installable plugin. They are only included in the separate, explicitly downloaded project and lawyer packet.
 - The review packet includes a printable Hebrew HTML summary, open questions, proposed review topics, source packs and the project file. It is never sent automatically.
 - Save/resume uses a versioned JSON file with bounded, explicit field validation. No account or server storage is required.
+- **Check tracking before consent** in the installation section opens the [scanner and report viewer](SCANNER.md). Enter an authorized page URL in the desktop scanner. Review saved JSON reports in the browser without uploading them.
 - Legal review is visible in navigation, final delivery, exported instructions and WordPress administration. No lawyer, quote, appointment or signature is invented.
 
 ## Material limits
 
-This version does not scan an entered URL, inspect a client's production trackers, generate finalized legal policies, sell a subscription, book a lawyer or assert that installation happened. Status labels remain pending for production and legal checks. All visitor consent starts in opt-in mode because a business's target markets do not establish each visitor's location. Existing trackers must be integrated separately using `compliance:consent`.
+The wizard does not scan an entered URL, inspect a client's production trackers, generate finalized legal policies, sell a subscription, book a lawyer or assert that installation happened. Status labels remain pending for production and legal checks. All visitor consent starts in opt-in mode because a business's target markets do not establish each visitor's location. Existing trackers require separate integration and network verification.
 
 No automatic policy pages are created in WordPress. The uploadable ZIP uses the normal [WordPress installation flow](https://wordpress.org/documentation/article/manage-plugins/), [front-end enqueue hook](https://developer.wordpress.org/reference/functions/wp_enqueue_scripts/) and [Settings API](https://developer.wordpress.org/plugins/settings/settings-api/) for nonce-protected administrator settings. Deactivation removes this plugin's scripts, styles and preferences control from the front end; it does not alter other plugins or user content.
 
@@ -60,4 +61,4 @@ The QA site is bound to `127.0.0.1:8766`; its database and site files are epheme
 
 Current self-service access has no charge. Prices and checkout are deliberately absent until the offer and costs are approved. A sensible pilot separates the software/installation service from optional professional legal work, with the inclusions, exclusions, support and update period stated before purchase. Establish support cost and partner lawyer terms before claiming any price advantage; no market-lowest price has been researched or promised.
 
-Future work is production scanning and supported tracker integrations, additional platform installers, and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.
+Future work includes vendor-specific integrations, additional platform installers, and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.

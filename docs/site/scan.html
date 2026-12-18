@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en" dir="ltr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title data-he="בדיקת מעקב | Web Compliance">Tracker check | Web Compliance</title>
+  <link rel="stylesheet" href="scan.css">
+  <script src="ui-language.js"></script>
+  <script src="scan-report.js" defer></script>
+  <script src="scan.js" defer></script>
+</head>
+<body>
+<header>
+  <div class="brand" dir="ltr"><b>w.</b> Web Compliance</div>
+  <a href="explore.html" id="home" data-he="חזרה לסטודיו">Back to studio</a>
+  <div class="languages" role="group" aria-label="Language" data-he-label="שפה">
+    <button type="button" data-ui-language="en" lang="en">English</button>
+    <button type="button" data-ui-language="he" lang="he">עברית</button>
+  </div>
+</header>
+<main>
+  <div class="intro">
+    <p class="eyebrow" data-he="בדיקת מעקב">Tracker check</p>
+    <h1 data-he="מה נטען לפני ההסכמה?">What loads before consent?</h1>
+    <p data-he="בדקו אילו בקשות ועוגיות מזוהות בביקור ראשון בעמוד אחד, לפני כל פעולה בבאנר.">Review requests and cookies on one page during a first visit, before anyone touches the banner.</p>
+  </div>
+  <div class="desk">
+    <section id="controls" aria-label="Scan controls" data-he-label="אפשרויות הבדיקה">
+      <form id="scan" hidden novalidate autocomplete="off">
+        <h2 data-he="בדיקה מקומית">Local scan</h2>
+        <label for="target" data-he="כתובת העמוד">Page URL</label>
+        <input id="target" type="url" maxlength="2048" dir="ltr" placeholder="https://example.org/" spellcheck="false" required aria-describedby="notice">
+        <p id="notice" class="small" data-he="בדקו רק עמוד מהימן שיש לכם הרשאה לבדוק. הבדיקה מפעילה את קוד העמוד. האתר וספקיו יקבלו בקשות רגילות. הימנעו מקישורים פרטיים.">Only check a trusted page you have permission to test. The scan runs page scripts. The site and its providers receive normal requests. Avoid sensitive URLs.</p>
+        <button id="run" class="primary" type="submit" data-he="בדיקת העמוד">Scan page</button>
+      </form>
+      <section id="setup">
+        <h2 data-he="סריקה מהמחשב שלכם">Scan from your computer</h2>
+        <p data-he="הורידו את הסורק וחלצו את הקבצים. בחלון המקומי תוכלו להזין כתובת ולבדוק אותה בדפדפן נקי.">Download and extract the scanner. Its desktop window lets you enter a URL and check it in a fresh browser.</p>
+        <a class="primary" href="web-compliance-scanner.zip" download data-he="הורדת הסורק למחשב ↓">Download scanner ↓</a>
+        <details>
+          <summary data-he="הפעלה ראשונה עם Node.js 22 ומעלה">First launch with Node.js 22+</summary>
+          <p class="small" data-he="בתיקייה שחילצתם, הריצו במסוף את הפקודות הבאות. נדרש אינטרנט להתקנה. בפעם הבאה הריצו רק את הפקודה האחרונה.">Run these commands in a terminal in the extracted folder. Setup needs internet access. Next time, use just the last command.</p>
+          <pre dir="ltr">npm ci --ignore-scripts
+npx playwright install chromium
+npm run scan:studio</pre>
+        </details>
+      </section>
+      <div class="import">
+        <h2 data-he="פתיחת דוח שמור">Open a saved report</h2>
+        <p class="small" id="privacy" data-he="קובץ JSON של הסורק נקרא במכשיר שלכם בלבד.">Your scanner JSON file is read only on this device.</p>
+        <input type="file" id="file" accept=".json,application/json" hidden>
+        <button type="button" id="open" aria-describedby="privacy" data-he="בחירת קובץ JSON">Choose JSON file</button>
+        <button type="button" id="reset" class="plain" data-he="ניקוי">Clear</button>
+      </div>
+      <p id="status" role="status" aria-live="polite"></p>
+    </section>
+    <section id="report" aria-labelledby="result" tabindex="-1">
+      <div class="report-top">
+        <span id="source" class="eyebrow"></span>
+        <span id="duration"></span>
+      </div>
+      <h2 id="result"></h2>
+      <div id="empty" hidden>
+        <svg viewBox="0 0 300 148" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3">
+          <rect x="37" y="18" width="184" height="110" rx="14" fill="#fff"/>
+          <path d="M37 45h184M56 32h4m7 0h4m7 0h4M58 67h76M58 84h45M58 101h66" stroke-linecap="round"/>
+          <circle cx="192" cy="79" r="41" fill="#ddff78"/>
+          <path d="m222 108 30 28" stroke-width="12" stroke-linecap="round"/>
+          <path d="M170 76h10l7-15 11 35 7-20h10"/>
+        </svg>
+        <p data-he="בסיום תראו אילו ספקים זוהו, כמה עוגיות נמצאו והאם הבאנר של Web Compliance היה גלוי.">The report will show recognized providers, cookie counts and whether the Web Compliance banner was visible.</p>
+      </div>
+      <div id="findings" hidden>
+        <dl>
+          <div><dt data-he="בקשות שזוהו">Matched requests</dt><dd id="requests"></dd></div>
+          <div><dt data-he="כל העוגיות">All cookies</dt><dd id="cookies"></dd></div>
+          <div><dt data-he="הבאנר שלנו">Our banner</dt><dd id="banner"></dd></div>
+        </dl>
+        <table id="providers">
+          <thead><tr>
+            <th scope="col" data-he="ספק מזוהה">Provider</th>
+            <th scope="col" data-he="בקשות">Requests</th>
+            <th scope="col" data-he="עוגיות">Cookies</th>
+          </tr></thead>
+          <tbody id="rows"></tbody>
+        </table>
+        <h3 data-he="מה כדאי לבדוק">What to check next</h3>
+        <ul id="actions"></ul>
+        <div class="exports" id="exports">
+          <button type="button" id="save" data-he="שמירת JSON">Save JSON</button>
+          <button type="button" id="print" data-he="הדפסה או שמירה כ־PDF">Print or save PDF</button>
+        </div>
+      </div>
+      <p class="limits" data-he="זיהוי לפי כתובות ושמות של עוגיות מוכרות. גם בקשות שנכשלו נספרות. מעקב מאוחר או דרך שרת עלול לחמוק מזיהוי. התוצאות אינן אישור משפטי.">Matches use known domains and cookie names. Failed requests can count. Delayed and server-side tracking may be missed. Results do not certify compliance.</p>
+    </section>
+  </div>
+</main>
+</body>
+</html>
