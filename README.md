@@ -158,7 +158,9 @@ Start from the [synthetic example profiles](examples/profiles/). Missing facts o
 
 Select **Check tracking and consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
 
-Use a trusted site you own or have permission to test. Run these commands in the extracted scanner directory or the source checkout with Node.js 22+ installed.
+Use a trusted site you own or have permission to test. For a portable build, extract the complete Windows x64, macOS Apple Silicon or Intel, or Linux x64 ZIP and open **Open Scanner**. It uses installed Chrome or Edge, with Chromium also supported on Linux. The builds include a runtime and are unsigned. See the [scanner guide](docs/SCANNER.md) for installation details.
+
+For the source ZIP or checkout, run these commands with Node.js 22+ installed.
 
 ~~~sh
 npm ci --ignore-scripts

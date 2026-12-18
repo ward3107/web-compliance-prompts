@@ -102,6 +102,10 @@ label[for=verify], label[for=advanced] { display: flex; align-items: center; gap
 #pages { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; color: var(--ink); border-radius: 12px; padding: 10px 16px; border: 1px solid #918aad }
 #pages:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
 #progress { width: 100%; accent-color: var(--accent); margin-top: 10px }
+.portable { margin-top: 20px; border-top: 1px solid var(--line) }
+.portable-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 155px), 1fr)); gap: 8px; margin: 14px 0 }
+.portable-links a { display: flex; align-items: center; justify-content: center; padding: 10px; border-radius: 10px; min-height: 48px; text-decoration: none; font-size: .9rem; text-align: center; background: var(--wash) }
+.portable-links a:hover { text-decoration: underline }
 #comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px }
 #manifest { margin-top: 10px; font-size: .875rem; padding: 10px }
 #manifest::file-selector-button { font: inherit; color: var(--accent); cursor: pointer }

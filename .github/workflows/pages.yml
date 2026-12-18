@@ -54,6 +54,8 @@ jobs:
           python -m pip install --require-hashes -r requirements.txt
           python scripts/check_dependencies.py --installed
       - run: python scripts/build_site.py
+      - name: Include portable scanners after the browser workflow passes
+        run: python scripts/build_desktop.py site
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5.0.0
         with:
           path: generated/site

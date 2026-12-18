@@ -4,7 +4,19 @@
 
 **Use a trusted test page you own or have permission to test.** The scanner executes page scripts, follows redirects and makes real requests. An interactive scan can send analytics or advertising events. Use a test installation and provider test accounts. Keep credentials, private links and sensitive query strings out of the URL.
 
-### Run locally
+### Portable scanner
+
+On the [hosted scanner page](https://ward3107.github.io/web-compliance-prompts/scan.html), choose a portable ZIP for your computer when available. Extract the entire folder before opening the launcher. Keep the `app` directory in place. Each build includes Node.js and Playwright. It uses an installed Chrome or Edge browser with temporary profiles. Linux also supports Chromium. No npm commands or administrator installation are needed.
+
+| Platform | Launcher |
+|---|---|
+| Windows x64 | Open Scanner.cmd |
+| Mac with Apple Silicon or Intel | Open Scanner.command |
+| Linux x64 | Open Scanner.sh |
+
+The archives are unsigned. Verify the published SHA-256 hash and follow your organization's application policies. Some systems block unsigned files or ask whether to run a script. Use a compatible archive utility that preserves executable permissions. Close the scanner window to exit. The browser and scanner run locally. Scanning contacts the site and its providers.
+
+### Run from the source ZIP
 
 Extract the full ZIP. Install Node.js 22 or later. Run these commands in the extracted folder. The first two download dependencies and Chromium. Linux may also require system libraries listed by Playwright. Subsequent launches need only the last command.
 
@@ -53,7 +65,13 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 
 **בדקו רק עמוד מהימן שבבעלותכם או שיש לכם הרשאה לבדוק.** הסורק מריץ את קוד האתר, עוקב אחר הפניות ושולח בקשות אמיתיות. בדיקת הסכמה יכולה לשלוח אירועי מדידה ופרסום. מומלץ להשתמש באתר ניסוי ובחשבונות בדיקה. הימנעו מקישורים פרטיים ומכתובות עם פרטי התחברות או מידע רגיש.
 
-### הפעלה מקומית
+### הפעלה ללא התקנת Node.js
+
+בחרו את הקובץ למערכת שלכם ב[עמוד הסורק](https://ward3107.github.io/web-compliance-prompts/scan.html?ui=he) כאשר החבילות זמינות. חלצו את כל התיקייה ופתחו את **Open Scanner**. השאירו את תיקיית `app` ליד קובץ ההפעלה. נדרש Chrome או Edge מותקן. בלינוקס אפשר להשתמש גם ב־Chromium. אין צורך להריץ פקודות התקנה.
+
+בחרו Windows x64, מחשב Mac עם Apple Silicon או Intel, או Linux x64. החבילות אינן חתומות וייתכן שמערכת ההפעלה תחסום את ההפעלה. בדקו את ערך SHA-256 ופעלו לפי הנחיות האבטחה של הארגון. הסורק משתמש בפרופילים זמניים ונפרדים בדפדפן. סגרו את חלון הסורק כדי לצאת.
+
+### הפעלה מחבילת המקור
 
 חלצו את חבילת הסורק והתקינו Node.js בגרסה 22 ומעלה. הריצו בתיקייה את שלוש פקודות ההתקנה שמופיעות למעלה. בהפעלות הבאות מספיק להריץ את `npm run scan:studio`.
 
