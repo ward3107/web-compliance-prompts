@@ -6,11 +6,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { chromium } = require('playwright');
 const { scanPage, targetUrl } = require('./scan-consent.cjs');
+const { verifyConsent } = require('./verify-consent.cjs');
 
 const origin = 'https://scan-studio.invalid';
 const assets = new Map([
   ['/scan.html', 'text/html'], ['/scan.css', 'text/css'], ['/scan.js', 'text/javascript'],
-  ['/scan-report.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
+  ['/scan-report.js', 'text/javascript'], ['/scan-flow.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
 ]);
 
 async function openStudio(browser) {
@@ -31,15 +32,16 @@ async function openStudio(browser) {
   let busy = false;
   let worker;
   page.on('close', () => { if (worker) void worker.close(); });
-  await page.exposeBinding('runConsentScan', async ({ frame }, value) => {
+  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null) => {
     const source = new URL(frame.url());
     if (frame !== page.mainFrame() || source.origin !== origin || source.pathname !== '/scan.html' ||
-        busy || typeof value !== 'string' || value.length > 2048) return null;
+        busy || typeof value !== 'string' || value.length > 2048 || typeof verify !== 'boolean') return null;
     busy = true;
     try {
       const target = targetUrl(value);
       worker = await chromium.launch();
       if (page.isClosed()) return null;
+      if (verify) return await verifyConsent(worker, target, { expected });
       const visitor = await worker.newPage({ acceptDownloads: false });
       return await scanPage(visitor, target);
     } catch {

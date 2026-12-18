@@ -1,6 +1,8 @@
 const {chromium}=require('playwright');
 const assert=require('node:assert/strict'),path=require('node:path');
 const {scanPage}=require('./scan-consent.cjs');
+const {verifyConsent}=require('./verify-consent.cjs');
+const {manifest}=require('../docs/site/scan-report.js');
 async function main(){const browser=await chromium.launch();try{
  const context=await browser.newContext(),page=await context.newPage(),base='http://127.0.0.1:8766';
  await page.goto(base+'/wp-login.php');await page.locator('#user_login').fill('qa-admin');await page.locator('#user_pass').fill('local-qa-admin-only-123!');await page.locator('#wp-submit').click();await page.waitForURL(/wp-admin/);
@@ -30,6 +32,16 @@ async function main(){const browser=await chromium.launch();try{
  await visitor.reload({waitUntil:'networkidle'});
  assert.deepEqual(vendors,[]);
  await visitor.close();
+ const platform=JSON.parse(require('node:child_process').execFileSync('python',['-c',
+   'import zipfile;print(zipfile.ZipFile("test-results/with-trackers-chromium.zip").read("web-compliance/PLATFORM.json").decode())'],{encoding:'utf8'}));
+ const verification=await verifyConsent(browser,base+'/',{
+   observationMs:500,expected:manifest(platform),
+   prepareContext:ctx=>ctx.route('**/*',route=>new URL(route.request().url()).origin===base
+     ? route.continue():route.fulfill({contentType:'text/javascript',body:''}))
+ });
+ assert.equal(verification.result,'no_issues_observed',JSON.stringify(verification));
+ assert.equal(verification.steps[3].loaders.length,5);
+ console.log('WordPress scanner verified all six phases against the exported PLATFORM.json');
  await page.goto(base+'/');await page.getByRole('button',{name:'דחיית הכול',exact:true}).click();await page.getByRole('button',{name:'הגדרות עוגיות',exact:true}).click();await page.getByRole('button',{name:'דחיית הכול',exact:true}).waitFor();
  const style=await page.locator('.cc-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--cc-bg').trim());assert.equal(style,'#152435');
  await page.screenshot({path:'test-results/wordpress-live.png',fullPage:false});

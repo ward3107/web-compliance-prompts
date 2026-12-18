@@ -35,7 +35,7 @@ The [guided flow](https://ward3107.github.io/web-compliance-prompts/start.html) 
 - Business answers and the private contact email are excluded from the installable plugin. They are only included in the separate, explicitly downloaded project and lawyer packet.
 - The review packet includes a printable Hebrew HTML summary, open questions, proposed review topics, source packs and the project file. It is never sent automatically.
 - Save/resume uses a versioned JSON file with bounded, explicit field validation. No account or server storage is required.
-- **Check tracking before consent** in the installation section opens the [scanner and report viewer](SCANNER.md). Enter an authorized page URL in the desktop scanner. Review saved JSON reports in the browser without uploading them.
+- **Check tracking and consent** in the installation section opens the [scanner and report viewer](SCANNER.md). Enter an authorized test URL in the desktop scanner. Choose **Test consent changes** to exercise the banner and optionally compare with `PLATFORM.json` from the guided installation. Review saved JSON reports in the browser without uploading them.
 - Legal review is visible in navigation, final delivery, exported instructions and WordPress administration. No lawyer, quote, appointment or signature is invented.
 
 ## Material limits

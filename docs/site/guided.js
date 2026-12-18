@@ -165,6 +165,7 @@
     $('installation-route-status').textContent=copy.note;
     $('download-install').textContent=planning?ToolkitUI.pick('Download integration plan','הורדת תוכנית שילוב'):wp?t('הורדת תוסף WordPress'):t('הורדת חבילה למתקין');
     var unidentified=route.mode==='identify';
+    $('verify-install').hidden=planning||unidentified;
     var blocked=unidentified || (!planning && (!$('privacy-url').value.trim() || $('market').value==='unknown'));
     $('download-install').disabled=blocked || !toolkit;
     $('installation-blocker').textContent=unidentified?t('צריך לזהות את מערכת האתר כדי לבחור דרך התקנה.'):blocked?t('אפשר כבר להוריד תיק לעורך דין. להורדת ההתקנה, חזרו לשאלון והשלימו את מדינות היעד ואת הקישור למדיניות הפרטיות.'):'';

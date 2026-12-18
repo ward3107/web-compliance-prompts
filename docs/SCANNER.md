@@ -2,11 +2,11 @@
 
 ## English
 
-**Use only trusted pages you own or have permission to test.** The scanner executes the page's code, follows redirects and sends normal browser requests to the site and its providers. Avoid private links, credentials and sensitive query strings. Run in an isolated test environment.
+**Use a trusted test page you own or have permission to test.** The scanner executes page scripts, follows redirects and makes real requests. An interactive scan can send analytics or advertising events. Use a test installation and provider test accounts. Keep credentials, private links and sensitive query strings out of the URL.
 
-1. Extract the entire scanner ZIP. Install Node.js 22 or later on a desktop computer.
-2. In a terminal in the extracted directory, run the commands below. Initial setup downloads the locked packages and Chromium. Linux users may also need the system dependencies listed by Playwright.
-3. In the local window, enter the page URL and select **Scan page**. Use the language buttons for Hebrew or English. Close the window to exit. Subsequent launches need only the last command.
+### Run locally
+
+Extract the full ZIP. Install Node.js 22 or later. Run these commands in the extracted folder. The first two download dependencies and Chromium. Linux may also require system libraries listed by Playwright. Subsequent launches need only the last command.
 
 ~~~sh
 npm ci --ignore-scripts
@@ -14,22 +14,51 @@ npx playwright install chromium
 npm run scan:studio
 ~~~
 
-The control window uses a virtual address served entirely from local files. No listening server or shared profile is required. Each scan uses a fresh browser process, waits three seconds after DOMContentLoaded and never accepts or rejects consent. Closing the window stops the scan.
+1. Enter an authorized page address. Choose **Scan page** for a fresh visit without clicks. This is the default and works even without this toolkit.
+2. To exercise an installed Web Compliance opt-in banner, check **Test consent changes**. Optionally select the **PLATFORM.json** file from the guided installation ZIP, under `web-compliance/` for WordPress. Use the file from the version you installed. Leave it blank to skip comparison. A manifest with no tools selected expects no direct loaders.
+3. Run the test. The scanner checks a first visit and rejection. In a separate clean profile it checks the page before acceptance, after acceptance, after reopening preferences and withdrawing, and after a reload. It observes each step for three seconds plus navigation time. Keep the window open.
+4. Review the marked steps and recommended fixes. Choose **Scan again** after changes. Updating the address resets interactive mode and the selected file. Closing the control window stops the scan.
 
-**Save JSON** exports a summary without raw URLs or cookie names and values. Record the page and time separately if needed. Open saved reports from **Check tracking before consent** in the online or offline studio. Files stay on the device. Use the print dialog to save a PDF if available. Check print headers before sharing. Only print or share reports you trust.
+The desktop window runs from local assets, opens no listening server and uses a separate browser process for the site. The hosted and offline studio viewers open saved reports without visiting the target URL.
 
-Known provider matches are clues. A loader request may be harmless or blocked. Some cookies and server-side, delayed or proxied tracking may go undetected. The banner check recognizes only the Web Compliance widget. Inspect actual requests after consent, rejection and withdrawal separately. This tool does not provide legal certification.
+### Interpret the report
+
+- **Incomplete** means a step could not be verified. Check the final origin, the visible Web Compliance banner, its preferences button and stored choices. The interactive check stops on an origin change or missing control. Other banners and opt-out-only setups need manual testing.
+- Counts include attempted requests, even if blocked. Check the network and provider dashboards. A repeated loader for the same destination can indicate a duplicate tag or a retry. Multiple event calls alone do not establish duplicate installation.
+- Unchanged cookies can remain after withdrawal. Review cleanup and retention separately from new requests. The comparison uses cookie names, domains, paths, partitions and values in memory. The report exports only counts.
+- Manifest comparison checks for the five supported loader types after acceptance. It cannot verify account IDs, delivery, downstream GTM behavior or legal compliance. Failed requests and integration errors are flagged separately. Verify category choices, Global Privacy Control, delayed activity, proxy endpoints and server-side tracking independently.
+- **Save JSON** exports a summary without page URLs, account IDs, cookie names or values. Open it in **Check tracking and consent** in either studio. First-visit reports are still supported. Choose **Print or save PDF** and review browser print headers before sharing. Record the tested page and date separately.
+
+### CLI
+
+Replace the example URL with an authorized test page. The second command makes real consent choices. Omit `--manifest PLATFORM.json` to skip comparison.
+
+~~~sh
+npm run --silent scan:consent -- https://example.org/ > first-visit.json
+npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+~~~
+
+Exit code 0 means no issues observed in the selected checks, 1 means review findings, and 2 means incomplete or invalid input. An incomplete interactive report retains completed steps. Never expose the CLI as a public service.
 
 ## עברית
 
-**בדקו רק עמודים מהימנים שבבעלותכם או שיש לכם הרשאה לבדוק.** הסורק מריץ את קוד האתר, עוקב אחר הפניות ושולח בקשות רגילות לאתר ולספקיו. הימנעו מקישורים פרטיים ומכתובות הכוללות מידע רגיש. השתמשו בסביבת בדיקה מבודדת.
+**בדקו רק עמוד מהימן שבבעלותכם או שיש לכם הרשאה לבדוק.** הסורק מריץ את קוד האתר, עוקב אחר הפניות ושולח בקשות אמיתיות. בדיקת הסכמה יכולה לשלוח אירועי מדידה ופרסום. מומלץ להשתמש באתר ניסוי ובחשבונות בדיקה. הימנעו מקישורים פרטיים ומכתובות עם פרטי התחברות או מידע רגיש.
 
-1. חלצו את כל קובצי הסורק. התקינו במחשב Node.js בגרסה 22 ומעלה.
-2. פתחו מסוף בתיקייה שחילצתם והריצו את שלוש הפקודות שמופיעות למעלה. ההתקנה הראשונית מורידה את התלויות ואת Chromium.
-3. בחרו עברית בחלון המקומי, הזינו כתובת ולחצו על **בדיקת העמוד**. סגרו את החלון כדי לצאת. בהפעלות הבאות מספיק להריץ את הפקודה האחרונה.
+### הפעלה מקומית
 
-כל סריקה נפתחת בדפדפן נקי וממתינה שלוש שניות לאחר טעינת מבנה העמוד בלי ללחוץ על הבאנר. אין שרת שמאזין לבקשות. סגירת החלון עוצרת את הבדיקה.
+חלצו את חבילת הסורק והתקינו Node.js בגרסה 22 ומעלה. הריצו בתיקייה את שלוש פקודות ההתקנה שמופיעות למעלה. בהפעלות הבאות מספיק להריץ את `npm run scan:studio`.
 
-**שמירת JSON** שומרת סיכום ללא כתובות, שמות עוגיות או ערכיהן. רשמו את כתובת העמוד ואת מועד הסריקה בנפרד במידת הצורך. לפתיחת דוח שמור בסטודיו המקוון או המקומי, בחרו **בדיקת מעקב לפני הסכמה**. הדוח נקרא במכשיר בלבד. אפשר לשמור PDF דרך חלון ההדפסה אם האפשרות זמינה. בדקו את כותרות ההדפסה לפני השיתוף.
+1. בחרו עברית והזינו את כתובת העמוד. לחיצה על **בדיקת העמוד** תבדוק ביקור ראשון בדפדפן נקי ללא לחיצות בבאנר. זו ברירת המחדל והיא זמינה גם באתרים ללא הבאנר שלנו.
+2. באתר שבו מותקן באנר ההסכמה של Web Compliance סמנו **בדיקת שינויים בהסכמה**. להשוואה עם האשף בחרו את **PLATFORM.json** מתוך חבילת ההתקנה שהעליתם. בחבילת WordPress הקובץ נמצא בתיקייה `web-compliance/`. אפשר לדלג על ההשוואה.
+3. הפעילו את הבדיקה. בביקור הראשון הסורק בודק מה נטען לפני הבחירה ואחרי דחייה. בביקור נפרד ונקי הוא בודק מה קורה לפני האישור, אחרי אישור, לאחר פתיחת ההעדפות וביטול ההסכמה ושוב לאחר רענון. כל שלב נמשך שלוש שניות בתוספת זמני טעינה.
+4. קראו את ההמלצות ולחצו על **בדיקה חוזרת** לאחר התיקון. שינוי הכתובת מאפס את בחירת הבדיקה והקובץ. סגירת החלון עוצרת את הבדיקה.
 
-הממצאים דורשים בדיקה. בקשה עשויה להיחסם, וכלים מסוימים עלולים לחמוק מזיהוי. בדיקת הבאנר מזהה רק את Web Compliance. בדקו בנפרד מה קורה לאחר קבלה, דחייה וביטול הסכמה. אין כאן אישור משפטי.
+### קריאת התוצאות
+
+- **הבדיקה לא הושלמה** מציינת שאחד השלבים לא אומת. בדקו את הכתובת הסופית, את הבאנר, את לחצן ההעדפות ואת שמירת הבחירה. הבדיקה נעצרת במעבר למקור אחר או כשחסר לחצן מתאים. באנרים של מערכות אחרות דורשים בדיקה ידנית.
+- נספרות גם בקשות שנחסמו. טעינה חוזרת של אותו כלי לאותו יעד עשויה להעיד על התקנה כפולה או על ניסיון חוזר. כמה אירועים מאותו ספק אינם מספיקים לזיהוי כפילות.
+- עוגיות שלא השתנו אחרי הביטול מוצגות בנפרד מבקשות חדשות. בדקו את משך השמירה והמחיקה שלהן.
+- ההשוואה בודקת אילו מחמשת הכלים הנתמכים ניסו להיטען אחרי אישור. יש לאמת בנפרד את מזהי החשבונות, קליטת האירועים, התגים בתוך GTM, הסכמה חלקית, GPC ומעקב מאוחר או דרך שרת. הדוח אינו אישור משפטי.
+- **שמירת JSON** שומרת סיכום ללא כתובות, מזהי חשבונות, שמות עוגיות או ערכים. פתחו אותו דרך **בדיקת מעקב והסכמה** בסטודיו המקוון או המקומי. אפשר לפתוח גם דוחות ישנים. בחרו **הדפסה או שמירה כ־PDF** ובדקו את כותרות ההדפסה לפני שיתוף. רשמו את כתובת העמוד ומועד הסריקה בנפרד.
+
+פקודות הסריקה מופיעות בסעיף CLI למעלה. קוד יציאה 0 מציין שלא נצפו בעיות בבדיקות שנערכו, 1 מציין ממצאים לבדיקה ו־2 מציין קלט שגוי או בדיקה שלא הושלמה.

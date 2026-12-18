@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shlex
 import tempfile
 import unittest
 import zipfile
@@ -13,6 +14,17 @@ from build_site import build, public_files
 
 
 class DistributionTests(unittest.TestCase):
+    def test_worker_serves_only_the_static_build(self):
+        config = json.loads((ROOT / 'wrangler.jsonc').read_text())
+        # Wrangler preview requires this even when there are no Preview bindings.
+        self.assertEqual(config.get('previews'), {})
+        assets = (ROOT / config['assets']['directory']).resolve()
+        self.assertEqual(assets, ROOT / 'generated' / 'worker-site')
+        command = shlex.split(config['build']['command'])
+        self.assertEqual(command[-3:-1], ['scripts/build_site.py', '--output'])
+        self.assertEqual((ROOT / command[-1]).resolve(), assets)
+        self.assertIn('--require-hashes', command)
+
     def test_scanner_download_uses_canonical_sources_and_is_available_offline(self):
         with tempfile.TemporaryDirectory() as directory:
             output = build(directory)
@@ -25,8 +37,8 @@ class DistributionTests(unittest.TestCase):
                 self.assertIsNone(scanner.testzip())
                 self.assertEqual(json.loads(scanner.read('package.json'))['scripts']['scan:studio'],
                                  'node scripts/scan-studio.cjs')
-                for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'docs/site/scan-report.js',
-                             'docs/site/scan.html', 'docs/site/ui-language.js', 'docs/site/scan.js',
+                for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'scripts/verify-consent.cjs', 'docs/site/scan-report.js',
+                             'docs/site/scan.html', 'docs/site/ui-language.js', 'docs/site/scan.js', 'docs/site/scan-flow.js',
                              'docs/site/scan.css', 'package-lock.json']:
                     self.assertEqual(scanner.read(path), (ROOT / path).read_bytes())
             self.assertIn(hashlib.sha256((output / name).read_bytes()).hexdigest() + '  ' + name,

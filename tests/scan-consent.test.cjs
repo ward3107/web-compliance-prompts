@@ -50,3 +50,110 @@ test('report imports reject malformed data, unknown providers, duplicate rows an
       .map(change => ({ matches: [{ ...row, ...change }] }))
   ]) assert.throws(() => validate({ ...report, ...update }));
 });
+
+const { parseArgs } = require('../scripts/scan-consent.cjs');
+const { loader } = require('../scripts/verify-consent.cjs');
+const { manifest, phases, flowReport } = require('../docs/site/scan-report.js');
+const fs = require('node:fs');
+const path = require('node:path');
+
+test('interactive actions and comparisons require explicit opt-in and a guided manifest', t => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wct-manifest-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const file = path.join(folder, 'PLATFORM.json');
+  const url = 'https://example.org/';
+  const data = { format: 'web-compliance-platform-route', delivery: 'plugin', version: 1,
+    configured_trackers: ['ga4', 'meta'], secret: 'never forward' };
+  fs.writeFileSync(file, JSON.stringify(data));
+  assert.equal(parseArgs([url]).verify, false);
+  assert.equal(parseArgs(['--verify', url]).expected, null);
+  assert.deepEqual(parseArgs(['--verify', url, '--manifest', file]), {
+    verify: true, target: new URL(url), expected: ['ga4', 'meta']
+  });
+  for (const args of [[url, '--manifest', file], ['--verify'], ['--verify', 'file:///secret'],
+    ['--verify', url, '--manifest'], ['--verify', url, '--other', file]]) assert.throws(() => parseArgs(args));
+  assert.deepEqual(manifest({ ...data, configured_trackers: [] }), []);
+  for (const edit of [{ version: 2 }, { delivery: 'conditional' }, { format: 'web-compliance-project' },
+    { configured_trackers: ['meta', 'meta'] }, { configured_trackers: ['constructor'] }, { configured_trackers: null }]) {
+    assert.throws(() => manifest({ ...data, ...edit }));
+  }
+  assert.throws(() => parseArgs(['--verify', url, '--manifest', folder]));
+  fs.writeFileSync(file, JSON.stringify(data).padEnd(65536));
+  assert.deepEqual(parseArgs(['--verify', url, '--manifest', file]).expected, ['ga4', 'meta']);
+  fs.appendFileSync(file, ' ');
+  assert.throws(() => parseArgs(['--verify', url, '--manifest', file]));
+});
+
+test('manifest reads reject size changes and release the file on failure', t => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wct-resize-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const file = path.join(folder, 'PLATFORM.json');
+  fs.writeFileSync(file, JSON.stringify({ format: 'web-compliance-platform-route',
+    version: 1, delivery: 'files', configured_trackers: [] }));
+  const stat = fs.fstatSync;
+  let descriptor;
+  t.mock.method(fs, 'fstatSync', fd => {
+    descriptor = fd;
+    const before = stat(fd);
+    fs.appendFileSync(file, ' ');
+    return before;
+  }, { times: 1 });
+  assert.throws(() => parseArgs(['--verify', 'https://example.org/', '--manifest', file]), /size changed/);
+  assert.throws(() => stat(descriptor), { code: 'EBADF' });
+});
+
+test('loader detection separates GA4 from GTM, excludes event calls and unrelated script paths', () => {
+  const google = 'https://www.googletagmanager.com/';
+  assert.deepEqual(loader(google + 'gtag/js?id=G-ABCD1234'), ['ga4', 'G-ABCD1234']);
+  assert.deepEqual(loader(google + 'gtm.js?cache=x&id=GTM-123456'), ['gtm', 'GTM-123456']);
+  for (const url of [google + 'gtag/js?id=AW-123456', google + 'gtm.js?other=GTM-123456',
+    'https://www.facebook.com/tr/?id=123', 'https://analytics.tiktok.com/api/v2/pixel',
+    'https://evil.example/gtag/js?id=G-ABCD1234', 'https://www.clarity.ms/collect']) {
+    assert.equal(loader(url), undefined);
+  }
+});
+
+function flow() {
+  const steps = phases.map(phase => ({ phase, widgetVisible: phase.startsWith('before_'),
+    totalCookies: 0, matches: [], loaders: [] }));
+  steps[3].matches.push({ provider: 'Meta Pixel', requests: 4, cookies: 0, retained: 0 });
+  steps[3].loaders.push({ tool: 'meta', requests: 1, failures: 0, duplicate: false, error: false });
+  return flowReport({ schema: 2, phase: 'consent_flow', observationMs: 3000, expected: ['meta'], steps, stopped: null });
+}
+
+test('interactive reports derive findings from evidence and leave out sensitive fields', () => {
+  const data = flow();
+  assert.equal(data.result, 'no_issues_observed');
+  const unsafe = structuredClone(data);
+  unsafe.target = 'private';
+  unsafe.steps[3].matches[0].cookie = 'secret';
+  unsafe.steps[3].loaders[0].id = 'private';
+  unsafe.steps[3].issues.push('<script>alert(1)</script>');
+  assert.deepEqual(validate(unsafe), data);
+  assert.deepEqual(flowReport({ ...data, expected: ['ga4'] }).steps[3].issues, ['extra/meta', 'missing/ga4']);
+  assert.deepEqual(flowReport({ ...data, expected: [] }).steps[3].issues, ['extra/meta']);
+  assert.deepEqual(flowReport({ ...data, expected: null }).steps[3].issues, []);
+  const partial = flowReport({ ...data, stopped: 'preferences_missing', steps: data.steps.slice(0, 4) });
+  assert.equal(validate(partial).result, 'incomplete');
+});
+
+test('inconsistent phases, unknown tools and invented clean verdicts cannot be imported', () => {
+  for (const tamper of [
+    data => data.steps.pop(),
+    data => data.steps.reverse(),
+    data => { data.steps[3].loaders[0].failures = 2; },
+    data => { data.steps[3].loaders[0].error = true; },
+    data => { data.steps[3].loaders.push(data.steps[3].loaders[0]); },
+    data => { data.steps[3].loaders[0].tool = '<script>'; },
+    data => { data.steps[3].matches[0].requests = 0; },
+    data => { data.steps[3].matches[0].retained = 1; },
+    data => { data.steps[3].totalCookies = 1; data.steps[3].matches[0].cookies = data.steps[3].matches[0].retained = 1; },
+    data => { data.expected = ['__proto__']; },
+    data => { data.stopped = 'private'; },
+    data => { data.observationMs = -1; }
+  ]) {
+    const data = flow();
+    tamper(data);
+    assert.throws(() => validate(data));
+  }
+});

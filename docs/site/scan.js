@@ -3,21 +3,15 @@
   const $ = id => document.getElementById(id);
   const pick = ToolkitUI.pick;
   const desktop = typeof window.runConsentScan === 'function';
-  const sample = {
-    phase: 'before_choice', changedOrigin: false, observationMsAfterDOMContentLoaded: 3000,
-    widgetVisible: true, totalCookies: 4, result: 'review_required',
-    matches: [
-      { provider: 'Google Analytics', requests: 3, cookies: 2 },
-      { provider: 'Meta Pixel', requests: 1, cookies: 1 }
-    ]
-  };
-  let report = desktop ? null : sample;
+  let report = desktop ? null : ScanFlow.example();
   let mode = desktop ? 'empty' : 'sample';
   let busy = false;
   let message = '';
   const messages = {
     invalid: ['Enter an HTTP or HTTPS address without credentials.', 'הזינו כתובת HTTP או HTTPS ללא פרטי התחברות.'],
     running: ['Checking the page in a fresh browser…', 'העמוד נבדק בדפדפן נקי…'],
+    verifying: ['Checking two separate visits. Allow about 20 seconds plus page loads…', 'בודקים שני ביקורים נפרדים. הבדיקה נמשכת כ־20 שניות בתוספת זמני טעינה…'],
+    manifest: ['Use PLATFORM.json from a guided installation, up to 64 KB, or remove the file.', 'בחרו את PLATFORM.json מחבילת התקנה של האשף, עד 64 ק״ב, או הסירו את הקובץ.'],
     failed: ['Could not complete the scan. Check the URL and your connection.', 'הבדיקה לא הושלמה. בדקו את הכתובת ואת החיבור לרשת.'],
     badFile: ['Choose a valid scanner JSON report up to 64 KB.', 'בחרו דוח JSON תקין של הסורק בגודל עד 64 ק״ב.'],
     saveError: ['Could not save this file. Try another location.', 'שמירת הקובץ נכשלה. נסו מיקום אחר.'],
@@ -27,7 +21,7 @@
   function status(key) {
     message = key;
     $('status').textContent = key ? pick(...messages[key]) : '';
-    $('status').dataset.error = String(['invalid', 'badFile', 'failed', 'saveError'].includes(key));
+    $('status').dataset.error = String(['invalid', 'badFile', 'manifest', 'failed', 'saveError'].includes(key));
   }
 
   function render() {
@@ -43,9 +37,26 @@
     $('duration').textContent = '';
     $('rows').replaceChildren();
     $('actions').replaceChildren();
+    $('flow').replaceChildren();
+    const full = report?.phase === 'consent_flow';
+    $('flow').hidden = !full;
+    $('first-visit').hidden = full;
+    $('comparison').hidden = !$('verify').checked;
+    $('remove-manifest').hidden = !$('manifest').files.length;
+    $('run').textContent = mode === 'local' ? pick('Scan again', 'בדיקה חוזרת') :
+      $('verify').checked ? pick('Test consent changes', 'בדיקת שינויים בהסכמה') : pick('Scan page', 'בדיקת העמוד');
     if (!report) {
       $('result').textContent = busy ? pick('Checking the page…', 'בודקים את העמוד…') :
         pick('Ready for a report', 'מוכנים לבדיקה');
+      return;
+    }
+    if (full) {
+      const seconds = report.observationMs / 1000;
+      $('duration').textContent = pick(seconds + ' s per step', seconds + ' שניות לכל שלב');
+      $('result').textContent = report.stopped ? pick('Check incomplete', 'הבדיקה לא הושלמה') :
+        report.result === 'review_required' ? pick('Activity to review', 'פעילות שדורשת בדיקה') :
+        pick('No issues observed in these checks', 'לא נמצאו בעיות בבדיקות שבוצעו');
+      ScanFlow.render(report, $('flow'), $('actions'));
       return;
     }
     const seconds = report.observationMsAfterDOMContentLoaded / 1000;
@@ -96,14 +107,29 @@
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['target', 'run', 'open', 'reset', 'file']) $(id).disabled = value;
+    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'manifest', 'remove-manifest']) $(id).disabled = value;
     $('report').setAttribute('aria-busy', String(value));
   }
 
   $('setup').hidden = desktop;
   $('home').hidden = desktop;
   $('scan').hidden = !desktop;
-  $('target').addEventListener('input', () => display(null, 'empty'));
+  function clearOptions() {
+    $('verify').checked = false;
+    $('manifest').value = '';
+    display(null, 'empty');
+  }
+  $('target').addEventListener('input', clearOptions);
+  $('verify').addEventListener('change', () => {
+    if (!$('verify').checked) $('manifest').value = '';
+    display(null, 'empty');
+  });
+  $('manifest').addEventListener('change', () => display(null, 'empty'));
+  $('remove-manifest').addEventListener('click', () => {
+    $('manifest').value = '';
+    display(null, 'empty');
+    $('manifest').focus();
+  });
   $('scan').addEventListener('submit', async event => {
     event.preventDefault();
     if (!desktop || busy) return;
@@ -119,9 +145,21 @@
     }
     setBusy(true);
     render();
-    status('running');
+    const verify = $('verify').checked;
+    status(verify ? 'verifying' : 'running');
     try {
-      const result = ScanReport.validate(await window.runConsentScan(address));
+      let expected = null;
+      const file = $('manifest').files[0];
+      if (verify && file) {
+        try {
+          if (file.size > 65536) throw new Error();
+          expected = ScanReport.manifest(JSON.parse(await file.text()));
+        } catch {
+          status('manifest');
+          return;
+        }
+      }
+      const result = ScanReport.validate(await window.runConsentScan(address, verify, expected));
       display(result, 'local');
       $('report').focus();
     } catch {
@@ -137,7 +175,7 @@
     const file = $('file').files[0];
     if (!file || busy) return;
     $('target').value = $('file').value = '';
-    display(null, 'empty');
+    clearOptions();
     setBusy(true);
     try {
       if (file.size > 65536) throw new Error();
@@ -151,7 +189,7 @@
   });
   $('reset').addEventListener('click', () => {
     $('target').value = $('file').value = '';
-    display(null, 'empty');
+    clearOptions();
     $(desktop ? 'target' : 'open').focus();
   });
   $('print').addEventListener('click', () => window.print());

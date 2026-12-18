@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased — installation verification
+
+- Add optional interactive consent checks to the local desktop scanner and CLI. Preserve the passive default and existing report imports.
+- Check rejection and acceptance in separate visits, then verify withdrawal and reload. Flag repeated or failed loaders and distinguish unchanged cookies from new activity.
+- Compare observed loaders with a guided installation manifest. Show bilingual recommendations, printable results and a repeat scan action.
+- Test the full flow on synthetic sites and an isolated WordPress installation with provider requests intercepted.
+
 ## Unreleased — optional tracking integrations
 
 - Connect GA4, Google Tag Manager, Meta Pixel, Microsoft Clarity and TikTok Pixel in guided WordPress, HTML and framework exports. Keep tracking off by default and previews isolated.

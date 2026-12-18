@@ -240,10 +240,24 @@ async function main(){
       await page.setViewportSize({width:320,height:760});
       assert.equal(await page.locator('html').getAttribute('dir'),'rtl');
       assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      assert.equal(await page.locator('#flow .stage').count(),6);
+      assert.match(await page.locator('#flow .issues').innerText(),/Meta Pixel/);
       const report={phase:'before_choice',widgetVisible:false,changedOrigin:true,totalCookies:1,
         observationMsAfterDOMContentLoaded:3000,result:'review_required',
         matches:[{provider:'Meta Pixel',requests:2,cookies:1}]};
       const upload=buffer=>page.locator('#file').setInputFiles({name:'report.json',mimeType:'application/json',buffer});
+      const sample=await page.evaluate(()=>ScanFlow.example());
+      await upload(Buffer.from(JSON.stringify({...sample,url:'private',steps:sample.steps.map(s=>({...s,raw:'secret'}))})));
+      await page.locator('#report[data-mode=imported]').waitFor();
+      assert.equal(await page.locator('#flow .stage').count(),6);
+      assert.doesNotMatch(await page.locator('#flow').innerText(),/private|secret/);
+      const savedFlow=page.waitForEvent('download');await page.locator('#save').click();
+      assert.deepEqual(JSON.parse(fs.readFileSync(await (await savedFlow).path(),'utf8')),sample);
+      await page.emulateMedia({media:'print'});
+      assert.equal(await page.locator('#controls').isVisible(),false);
+      assert.equal(await page.locator('.stage').last().isVisible(),true);
+      await page.emulateMedia({media:'screen'});
+      await page.locator('#reset').click();
       await upload(Buffer.from(JSON.stringify({...report,privateUrl:'secret'})));
       await page.locator('#report[data-mode=imported]').waitFor();
       assert.equal(await page.locator('#requests').textContent(),'2');

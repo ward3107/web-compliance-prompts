@@ -92,3 +92,41 @@ li + li { margin-top: 8px }
   h1 { font-size: 24pt }
   tr, li { break-inside: avoid }
 }
+
+.interactive { background: #f7f5ff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }
+.interactive label:first-child { margin: 0 }
+label[for=verify] { display: flex; align-items: center; gap: 10px; cursor: pointer }
+#verify { width: 21px; min-height: 21px; margin: 0; flex: none; accent-color: var(--accent) }
+#comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px }
+#manifest { margin-top: 10px; font-size: .875rem; padding: 10px }
+#manifest::file-selector-button { font: inherit; color: var(--accent); cursor: pointer }
+#flow { overflow-wrap: anywhere }
+#flow .warning, .expected { border-radius: 14px; padding: 12px 15px; margin-bottom: 12px }
+#flow .warning, .issues span { color: #78330c; background: #ffebcd }
+.expected { background: #e1dcff }
+.expected p { color: #423184 }
+.timeline { list-style: none; margin: 0; padding: 0 }
+.stage { border-radius: 14px; background: white; padding: 14px; break-inside: avoid }
+.stage-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
+.step-no { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: white; font-weight: 700; font-size: .86rem; background: var(--accent) }
+.stage h3 { margin: 0; font-size: 1.02rem }
+.totals { font-size: .87rem; margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums }
+.stage p, .legend { font-size: .88rem; margin-top: 8px }
+.matched { unicode-bidi: isolate; text-align: left }
+:lang(he) .matched { text-align: right }
+.issues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px }
+.issues span { padding: 4px 9px; border-radius: 8px; font-weight: 600; font-size: .85rem }
+@media (max-width: 540px) {
+  .totals { width: 100%; margin: 0 }
+  .stage-title h3 { flex: 1 }
+  .stage { padding: 12px }
+}
+@media print {
+  .stage { border: 1px solid #aaa; padding: 8px }
+  .step-no { color: var(--ink) }
+  .stage p, .legend { margin-top: 4px }
+  #flow, #actions { font-size: 10pt }
+  #flow .issues span { padding: 0 }
+  #result { font-size: 18pt }
+  .intro { margin: 0 0 12px }
+}
