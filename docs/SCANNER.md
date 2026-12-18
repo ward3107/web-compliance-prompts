@@ -4,7 +4,19 @@
 
 **Use a trusted test page you own or have permission to test.** The scanner executes page scripts, follows redirects and makes real requests. An interactive scan can send analytics or advertising events. Use a test installation and provider test accounts. Keep credentials, private links and sensitive query strings out of the URL.
 
-### Run locally
+### Portable scanner
+
+On the [hosted scanner page](https://ward3107.github.io/web-compliance-prompts/scan.html), choose a portable ZIP for your computer when available. Extract the entire folder before opening the launcher. Keep the `app` directory in place. Each build includes Node.js and Playwright. It uses an installed Chrome or Edge browser with temporary profiles. Linux also supports Chromium. No npm commands or administrator installation are needed.
+
+| Platform | Launcher |
+|---|---|
+| Windows x64 | Open Scanner.cmd |
+| Mac with Apple Silicon or Intel | Open Scanner.command |
+| Linux x64 | Open Scanner.sh |
+
+The archives are unsigned. Verify the published SHA-256 hash and follow your organization's application policies. Some systems block unsigned files or ask whether to run a script. Use a compatible archive utility that preserves executable permissions. Close the scanner window to exit. The browser and scanner run locally. Scanning contacts the site and its providers.
+
+### Run from the source ZIP
 
 Extract the full ZIP. Install Node.js 22 or later. Run these commands in the extracted folder. The first two download dependencies and Chromium. Linux may also require system libraries listed by Playwright. Subsequent launches need only the last command.
 
@@ -21,6 +33,14 @@ npm run scan:studio
 
 The desktop window runs from local assets, opens no listening server and uses a separate browser process for the site. The hosted and offline studio viewers open saved reports without visiting the target URL.
 
+### Advanced checks
+
+Enable **Test consent changes** and **Advanced checks**. Use the primary page for the banner choices. The scanner adds three clean visits for analytics only, marketing only and accepting with Global Privacy Control. It sends the `Sec-GPC: 1` header and sets the browser privacy signal for the GPC visit. The toolkit should keep marketing off. Only GA4 and Clarity are expected with analytics alone or GPC. Only Meta and TikTok are expected with marketing alone. GTM requires both categories.
+
+Optionally enter up to three additional paths such as `/shop` and `/cart`, one per line, plus a dedicated test checkout. Each must be a different page on the same origin. Omit queries, fragments and personal details. The scanner visits them in order after each saved choice to check whether it carries over. It returns to the primary page to withdraw consent. The report uses page numbers in input order and a checkout label. Keep your own record of the paths.
+
+Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. When you include checkout, the scanner allows only GET, HEAD and OPTIONS and disables service workers on every page in the scan. It also restricts outgoing connections when pages close. These controls can affect rendering and analytics. To compare ordinary tracking behavior, repeat the scan without checkout. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
+
 ### Interpret the report
 
 - **Incomplete** means a step could not be verified. Check the final origin, the visible Web Compliance banner, its preferences button and stored choices. The interactive check stops on an origin change or missing control. Other banners and opt-out-only setups need manual testing.
@@ -36,6 +56,7 @@ Replace the example URL with an authorized test page. The second command makes r
 ~~~sh
 npm run --silent scan:consent -- https://example.org/ > first-visit.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --page /cart --checkout /checkout --manifest PLATFORM.json > advanced.json
 ~~~
 
 Exit code 0 means no issues observed in the selected checks, 1 means review findings, and 2 means incomplete or invalid input. An incomplete interactive report retains completed steps. Never expose the CLI as a public service.
@@ -44,7 +65,13 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 
 **בדקו רק עמוד מהימן שבבעלותכם או שיש לכם הרשאה לבדוק.** הסורק מריץ את קוד האתר, עוקב אחר הפניות ושולח בקשות אמיתיות. בדיקת הסכמה יכולה לשלוח אירועי מדידה ופרסום. מומלץ להשתמש באתר ניסוי ובחשבונות בדיקה. הימנעו מקישורים פרטיים ומכתובות עם פרטי התחברות או מידע רגיש.
 
-### הפעלה מקומית
+### הפעלה ללא התקנת Node.js
+
+בחרו את הקובץ למערכת שלכם ב[עמוד הסורק](https://ward3107.github.io/web-compliance-prompts/scan.html?ui=he) כאשר החבילות זמינות. חלצו את כל התיקייה ופתחו את **Open Scanner**. השאירו את תיקיית `app` ליד קובץ ההפעלה. נדרש Chrome או Edge מותקן. בלינוקס אפשר להשתמש גם ב־Chromium. אין צורך להריץ פקודות התקנה.
+
+בחרו Windows x64, מחשב Mac עם Apple Silicon או Intel, או Linux x64. החבילות אינן חתומות וייתכן שמערכת ההפעלה תחסום את ההפעלה. בדקו את ערך SHA-256 ופעלו לפי הנחיות האבטחה של הארגון. הסורק משתמש בפרופילים זמניים ונפרדים בדפדפן. סגרו את חלון הסורק כדי לצאת.
+
+### הפעלה מחבילת המקור
 
 חלצו את חבילת הסורק והתקינו Node.js בגרסה 22 ומעלה. הריצו בתיקייה את שלוש פקודות ההתקנה שמופיעות למעלה. בהפעלות הבאות מספיק להריץ את `npm run scan:studio`.
 
@@ -52,6 +79,14 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 2. באתר שבו מותקן באנר ההסכמה של Web Compliance סמנו **בדיקת שינויים בהסכמה**. להשוואה עם האשף בחרו את **PLATFORM.json** מתוך חבילת ההתקנה שהעליתם. בחבילת WordPress הקובץ נמצא בתיקייה `web-compliance/`. אפשר לדלג על ההשוואה.
 3. הפעילו את הבדיקה. בביקור הראשון הסורק בודק מה נטען לפני הבחירה ואחרי דחייה. בביקור נפרד ונקי הוא בודק מה קורה לפני האישור, אחרי אישור, לאחר פתיחת ההעדפות וביטול ההסכמה ושוב לאחר רענון. כל שלב נמשך שלוש שניות בתוספת זמני טעינה.
 4. קראו את ההמלצות ולחצו על **בדיקה חוזרת** לאחר התיקון. שינוי הכתובת מאפס את בחירת הבדיקה והקובץ. סגירת החלון עוצרת את הבדיקה.
+
+### בדיקה מתקדמת
+
+סמנו **בדיקת שינויים בהסכמה** ואחריה **בדיקה מתקדמת**. הסורק מוסיף ביקורים נפרדים למדידה בלבד, לשיווק בלבד ולאישור עם אות הפרטיות GPC בדפדפן ובכותרת הבקשה. במדידה בלבד או עם GPC צפויים לפעול רק GA4 ו־Clarity. בשיווק בלבד צפויים רק Meta ו־TikTok. הפעלת GTM דורשת את שתי הקטגוריות.
+
+אפשר להוסיף עד שלושה נתיבים נפרדים באותו אתר, למשל `/shop` ו־`/cart`, ועמוד תשלום לניסוי. הזינו נתיב אחד בשורה ללא פרמטרים או מידע אישי. לאחר כל בחירה הסורק עובר בין העמודים ובודק שההסכמה נשמרה. הדוח מציג מספרי עמודים לפי סדר ההזנה ותווית לעמוד התשלום. רשמו את הנתיבים בנפרד.
+
+השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בדיקה שכוללת עמוד תשלום מאפשרת רק בקשות GET, HEAD ו־OPTIONS ומשביתה את שירותי הרקע של האתר בכל עמודי הבדיקה. הסורק מגביל גם חיבורים יוצאים בסגירת העמודים. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. להשוואה, חזרו על הבדיקה בלי עמוד התשלום. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
 
 ### קריאת התוצאות
 

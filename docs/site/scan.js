@@ -10,10 +10,11 @@
   const messages = {
     invalid: ['Enter an HTTP or HTTPS address without credentials.', 'הזינו כתובת HTTP או HTTPS ללא פרטי התחברות.'],
     running: ['Checking the page in a fresh browser…', 'העמוד נבדק בדפדפן נקי…'],
-    verifying: ['Checking two separate visits. Allow about 20 seconds plus page loads…', 'בודקים שני ביקורים נפרדים. הבדיקה נמשכת כ־20 שניות בתוספת זמני טעינה…'],
+    verifying: ['Opening a fresh browser for the consent checks…', 'פותחים דפדפן נקי לבדיקת ההסכמה…'],
     manifest: ['Use PLATFORM.json from a guided installation, up to 64 KB, or remove the file.', 'בחרו את PLATFORM.json מחבילת התקנה של האשף, עד 64 ק״ב, או הסירו את הקובץ.'],
     failed: ['Could not complete the scan. Check the URL and your connection.', 'הבדיקה לא הושלמה. בדקו את הכתובת ואת החיבור לרשת.'],
-    badFile: ['Choose a valid scanner JSON report up to 64 KB.', 'בחרו דוח JSON תקין של הסורק בגודל עד 64 ק״ב.'],
+    paths: ['Use distinct paths from this site with no queries or fragments. Add up to three pages and one checkout.', 'הזינו עד שלושה נתיבים שונים ועמוד תשלום באותו אתר, ללא פרמטרים או מקטעים.'],
+    badFile: ['Choose a valid scanner JSON report up to 256 KB.', 'בחרו דוח JSON תקין של הסורק בגודל עד 256 ק״ב.'],
     saveError: ['Could not save this file. Try another location.', 'שמירת הקובץ נכשלה. נסו מיקום אחר.'],
     saved: ['Report saved.', 'הדוח נשמר.']
   };
@@ -21,7 +22,15 @@
   function status(key) {
     message = key;
     $('status').textContent = key ? pick(...messages[key]) : '';
-    $('status').dataset.error = String(['invalid', 'badFile', 'manifest', 'failed', 'saveError'].includes(key));
+    $('status').dataset.error = String(['invalid', 'paths', 'badFile', 'manifest', 'failed', 'saveError'].includes(key));
+    if (key === 'verifying' && !$('progress').hidden) {
+      const { value, max } = $('progress');
+      $('status').textContent = pick('Checking step ' + value + ' of ' + max + '…', 'בודקים שלב ' + value + ' מתוך ' + max + '…');
+    }
+  }
+
+  function extraPages() {
+    return { pages: $('pages').value.split('\n').map(value => value.trim()).filter(Boolean), checkout: $('checkout').value.trim() };
   }
 
   function render() {
@@ -42,6 +51,10 @@
     $('flow').hidden = !full;
     $('first-visit').hidden = full;
     $('comparison').hidden = !$('verify').checked;
+    $('destinations').hidden = !$('advanced').checked;
+    const extra = extraPages();
+    const estimate = extra.pages.length <= 3 ? 3 * ScanReport.plan(extra.pages.length, !!extra.checkout).length : 0;
+    $('estimate').textContent = estimate ? pick(estimate + ' seconds plus page loads', estimate + ' שניות בתוספת זמני טעינה') : pick(...messages.paths);
     $('remove-manifest').hidden = !$('manifest').files.length;
     $('run').textContent = mode === 'local' ? pick('Scan again', 'בדיקה חוזרת') :
       $('verify').checked ? pick('Test consent changes', 'בדיקת שינויים בהסכמה') : pick('Scan page', 'בדיקת העמוד');
@@ -107,7 +120,8 @@
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'manifest', 'remove-manifest']) $(id).disabled = value;
+    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest']) $(id).disabled = value;
+    if (!value) $('progress').hidden = true;
     $('report').setAttribute('aria-busy', String(value));
   }
 
@@ -116,13 +130,26 @@
   $('scan').hidden = !desktop;
   function clearOptions() {
     $('verify').checked = false;
+    $('advanced').checked = false;
+    $('pages').value = $('checkout').value = '';
     $('manifest').value = '';
     display(null, 'empty');
   }
   $('target').addEventListener('input', clearOptions);
   $('verify').addEventListener('change', () => {
-    if (!$('verify').checked) $('manifest').value = '';
-    display(null, 'empty');
+    if (!$('verify').checked) clearOptions();
+    else display(null, 'empty');
+  });
+  for (const id of ['advanced', 'pages', 'checkout']) {
+    $(id).addEventListener('input', () => display(null, 'empty'));
+  }
+  window.addEventListener('scan:progress', event => {
+    if (!busy) return;
+    const meter = $('progress');
+    meter.max = event.detail.total;
+    meter.value = event.detail.step;
+    meter.hidden = false;
+    status('verifying');
   });
   $('manifest').addEventListener('change', () => display(null, 'empty'));
   $('remove-manifest').addEventListener('click', () => {
@@ -159,7 +186,12 @@
           return;
         }
       }
-      const result = ScanReport.validate(await window.runConsentScan(address, verify, expected));
+      const extra = verify && $('advanced').checked ? extraPages() : null;
+      if (extra) {
+        try { ScanReport.destinations(address, extra.pages, extra.checkout); }
+        catch { status('paths'); return; }
+      }
+      const result = ScanReport.validate(await window.runConsentScan(address, verify, expected, extra));
       display(result, 'local');
       $('report').focus();
     } catch {
@@ -178,7 +210,7 @@
     clearOptions();
     setBusy(true);
     try {
-      if (file.size > 65536) throw new Error();
+      if (file.size > 262144) throw new Error();
       display(ScanReport.validate(JSON.parse(await file.text())), 'imported');
       $('report').focus();
     } catch {

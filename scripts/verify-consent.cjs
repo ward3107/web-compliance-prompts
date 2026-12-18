@@ -1,6 +1,6 @@
 // Opt-in local QA. Test only the Web Compliance controls in isolated visits.
 'use strict';
-const { requestProvider, cookieProvider, tools, toolList, flowReport } = require('../docs/site/scan-report.js');
+const { requestProvider, cookieProvider, tools, toolList, flowReport, phases, destinations, plan } = require('../docs/site/scan-report.js');
 
 // Group repeated loader requests by tool and destination. Ignore event traffic,
 // cache busters and query ordering. The identifier never leaves this process.
@@ -69,8 +69,8 @@ function recorder(context) {
   });
 
   return {
-    start(phase) {
-      if (phase === 'reloaded') {
+    start(phase, newDocument = false) {
+      if (newDocument) {
         seen.clear();
         repeatedTags.clear();
       }
@@ -131,11 +131,25 @@ async function verifyConsent(browser, target, options = {}) {
   const url = new URL(target);
   if (!['http:', 'https:'].includes(url.protocol) || url.username || url.password ||
       !Number.isSafeInteger(observationMs) || observationMs < 1 || observationMs > 60000) throw new Error('Invalid scan settings');
+  const { advanced = false, pages = [], checkout = '' } = options;
+  const targets = destinations(url, pages, checkout);
+  if (typeof advanced !== 'boolean' || (!advanced && targets.length)) throw new Error('Advanced mode required');
+  const layout = advanced ? { schema: 3, pages: pages.length, checkout: Boolean(checkout) } : { schema: 2 };
+  const order = advanced ? plan(layout.pages, layout.checkout) : phases.map(phase => ({ phase }));
   const steps = [];
-  async function visit(accept) {
-    const context = await browser.newContext({ acceptDownloads: false, reducedMotion: 'reduce' });
+
+  async function visit(group) {
+    const gpc = group[0].phase === 'before_gpc';
+    const context = await browser.newContext({
+      acceptDownloads: false, reducedMotion: 'reduce',
+      ...(checkout ? { serviceWorkers: 'block' } : {}),
+      ...(gpc ? { extraHTTPHeaders: { 'Sec-GPC': '1' } } : {})
+    });
     try {
       if (prepareContext) await prepareContext(context);
+      if (gpc) await context.addInitScript(() => {
+        Object.defineProperty(navigator, 'globalPrivacyControl', { configurable: true, value: true });
+      });
       const page = await context.newPage();
       page.setDefaultTimeout(3500);
       await page.addInitScript(() => {
@@ -147,6 +161,24 @@ async function verifyConsent(browser, target, options = {}) {
       });
       const record = recorder(context);
       let moved = false, navigating = false;
+      if (checkout) {
+        // Keep the guard active across navigations. A departing checkout can
+        // still send beacons after the next page has started loading.
+        await context.route('**/*', route => {
+          if (!['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.abort();
+          return route.fallback();
+        });
+        // During teardown the browser can outlive Playwright's request route.
+        // Stop beacons and keepalive fetches before pagehide handlers run.
+        await context.addInitScript(() => {
+          window.addEventListener('pagehide', () => {
+            const policy = document.createElement('meta');
+            policy.httpEquiv = 'Content-Security-Policy';
+            policy.content = "connect-src 'none'; form-action 'none'";
+            document.head?.append(policy);
+          }, { capture: true });
+        });
+      }
       page.on('framenavigated', frame => {
         if (frame === page.mainFrame() && !navigating) moved = true;
       });
@@ -154,28 +186,25 @@ async function verifyConsent(browser, target, options = {}) {
         if (new URL(page.url()).origin !== url.origin) throw new Stop('origin_changed');
         if (moved) throw new Stop('navigation');
       }
-      async function observe() {
-        await page.waitForTimeout(observationMs);
-        guard();
-        steps.push(await record.finish(page));
-        guard();
-      }
-      async function load(phase) {
-        record.start(phase);
+      async function load(phase, destination) {
         navigating = true;
         const config = { waitUntil: 'domcontentloaded', timeout: 30000 };
-        const response = await (phase === 'reloaded' ? page.reload(config) : page.goto(url.href, config))
+        const response = await (phase === 'reloaded' && destination === url ? page.reload(config) : page.goto(destination.href, config))
           .catch(() => { throw new Stop('page_unavailable'); });
         navigating = false;
         guard();
         if (!response?.ok()) throw new Stop('page_unavailable');
-        await observe();
+        if (advanced && new URL(page.url()).pathname.replace(/\/$/, '') !== destination.pathname.replace(/\/$/, '')) {
+          throw new Stop('page_changed');
+        }
       }
       async function control(action) {
         guard();
         const preferences = action === 'preferences';
+        const checkbox = action === 'analytics' || action === 'marketing';
         const selector = preferences ? 'button#wct-preferences.wct-preferences[type="button"]'
-          : '.cc-root[role="dialog"] button.cc-btn[type="button"][data-cc="' + action + '"]';
+          : '.cc-root[role="dialog"] ' + (checkbox ? 'input[type="checkbox"]#cc-' + action
+            : 'button.cc-btn[type="button"][data-cc="' + action + '"]');
         const locator = page.locator(selector);
         const reason = preferences ? 'preferences_missing' : 'widget_missing';
         if (await locator.count() !== 1 || !await locator.isVisible()) throw new Stop(reason);
@@ -190,29 +219,43 @@ async function verifyConsent(browser, target, options = {}) {
         guard();
         return handle;
       }
-      async function confirmed(allowed) {
-        guard();
-        return page.evaluate(value => {
-          const cc = window.CookieConsent;
-          return !!cc && !cc._root && cc._consent?.analytics === value && cc._consent.marketing === value;
-        }, allowed);
-      }
+
       async function choose(phase) {
-        const allowed = phase === 'accepted';
-        const button = await control(allowed ? 'accept' : 'reject');
-        record.start(phase);
-        await button.click();
-        await observe();
-        if (!await confirmed(allowed)) throw new Stop('choice_unconfirmed');
+        if (phase === 'withdrawn') await (await control('preferences')).click();
+        if (phase === 'analytics' || phase === 'marketing') {
+          await (await control('toggle')).click();
+          for (const category of ['analytics', 'marketing']) {
+            await (await control(category)).setChecked(phase === category);
+          }
+          await (await control('save')).click();
+        } else {
+          await (await control(['accepted', 'gpc'].includes(phase) ? 'accept' : 'reject')).click();
+        }
       }
 
-      await load(accept ? 'before_accept' : 'before_reject');
-      await choose(accept ? 'accepted' : 'rejected');
-      if (accept) {
-        await (await control('preferences')).click();
-        await choose('withdrawn');
-        await load('reloaded');
-        if (!await confirmed(false)) throw new Stop('choice_not_saved');
+      for (const step of group) {
+        const { phase, page: index } = step;
+        const initial = phase.startsWith('before_');
+        const destination = index === 'checkout' ? targets.at(-1) : index ? targets[index - 1] : url;
+        const navigate = initial || Boolean(index) || phase === 'reloaded' || phase === 'return_accepted';
+        if (options.onProgress) await options.onProgress(steps.length + 1, order.length);
+        record.start(phase, navigate);
+        if (navigate) await load(phase, destination);
+        else await choose(phase);
+        await page.waitForTimeout(observationMs);
+        guard();
+        steps.push({ ...await record.finish(page), ...step });
+        guard();
+        if (gpc && !await page.evaluate(() =>
+          navigator.globalPrivacyControl === true && window.CookieConsent?._gpc === true)) throw new Stop('gpc_unconfirmed');
+        if (!initial) {
+          const both = phase === 'accepted' || phase === 'return_accepted';
+          const confirmed = await page.evaluate(({ analytics, marketing }) => {
+            const cc = window.CookieConsent;
+            return !!cc && !cc._root && cc._consent?.analytics === analytics && cc._consent.marketing === marketing;
+          }, { analytics: both || phase === 'analytics' || phase === 'gpc', marketing: both || phase === 'marketing' });
+          if (!confirmed) throw new Stop(navigate ? 'choice_not_saved' : 'choice_unconfirmed');
+        }
       }
     } finally {
       await context.close();
@@ -221,12 +264,16 @@ async function verifyConsent(browser, target, options = {}) {
 
   let stopped = null;
   try {
-    await visit(false);
-    await visit(true);
+    const visits = [];
+    for (const step of order) {
+      if (step.phase.startsWith('before_')) visits.push([]);
+      visits.at(-1).push(step);
+    }
+    for (const group of visits) await visit(group);
   } catch (error) {
     stopped = error instanceof Stop ? error.message : 'action_failed';
   }
-  return flowReport({ phase: 'consent_flow', schema: 2, observationMs, expected, steps, stopped });
+  return flowReport({ phase: 'consent_flow', ...layout, observationMs, expected, steps, stopped });
 }
 
 module.exports = { verifyConsent, loader };

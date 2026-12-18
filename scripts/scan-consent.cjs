@@ -2,7 +2,7 @@
 'use strict';
 
 const fs = require('node:fs');
-const { requestProvider, cookieProvider, manifest } = require('../docs/site/scan-report.js');
+const { requestProvider, cookieProvider, manifest, destinations } = require('../docs/site/scan-report.js');
 const { verifyConsent } = require('./verify-consent.cjs');
 
 function targetUrl(value) {
@@ -67,12 +67,24 @@ function readManifest(file) {
 }
 
 function parseArgs(args) {
-  const verify = args[0] === '--verify';
+  const advanced = args[0] === '--advanced';
+  const verify = advanced || args[0] === '--verify';
   if (!verify && args.length === 1) return { target: targetUrl(args[0]), verify };
-  if (!verify || !(args.length === 2 || (args.length === 4 && args[2] === '--manifest'))) throw new Error('Usage');
+  if (!verify || args.length < 2 || args.length % 2) throw new Error('Usage');
   const target = targetUrl(args[1]);
-  const expected = args.length === 4 ? readManifest(args[3]) : null;
-  return { target, verify, expected };
+  let file, checkout = '';
+  const pages = [];
+  for (let i = 2; i < args.length; i += 2) {
+    const value = args[i + 1];
+    if (!value) throw new Error('Missing value');
+    if (args[i] === '--manifest' && !file) file = value;
+    else if (advanced && args[i] === '--page') pages.push(value);
+    else if (advanced && args[i] === '--checkout' && !checkout) checkout = value;
+    else throw new Error('Usage');
+  }
+  destinations(target, pages, checkout);
+  const expected = file ? readManifest(file) : null;
+  return { target, verify, expected, ...(advanced ? { advanced, pages, checkout } : {}) };
 }
 
 async function main(args) {
@@ -80,15 +92,15 @@ async function main(args) {
   try {
     settings = parseArgs(args);
   } catch {
-    console.error('Usage: node scripts/scan-consent.cjs [--verify] https://authorized.example/ [--manifest PLATFORM.json]\n' +
-      'Use HTTP(S) without credentials. --verify makes real consent choices. A manifest requires --verify and a guided installation file.');
+    console.error('Usage: node scripts/scan-consent.cjs [--verify | --advanced] https://authorized.example/ [--manifest PLATFORM.json] [--page /shop] [--checkout /checkout]\n' +
+      'Interactive checks make real consent choices. Extra pages require --advanced. Use up to three distinct same-origin pages and one test checkout without queries or fragments.');
     return 2;
   }
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   try {
     if (settings.verify) {
-      const report = await verifyConsent(browser, settings.target, { expected: settings.expected });
+      const report = await verifyConsent(browser, settings.target, settings);
       console.log(JSON.stringify(report, null, 2));
       return report.stopped ? 2 : report.result === 'review_required' ? 1 : 0;
     }

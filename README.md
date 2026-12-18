@@ -158,7 +158,9 @@ Start from the [synthetic example profiles](examples/profiles/). Missing facts o
 
 Select **Check tracking and consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
 
-Use a trusted site you own or have permission to test. Run these commands in the extracted scanner directory or the source checkout with Node.js 22+ installed.
+Use a trusted site you own or have permission to test. For a portable build, extract the complete Windows x64, macOS Apple Silicon or Intel, or Linux x64 ZIP and open **Open Scanner**. It uses installed Chrome or Edge, with Chromium also supported on Linux. The builds include a runtime and are unsigned. See the [scanner guide](docs/SCANNER.md) for installation details.
+
+For the source ZIP or checkout, run these commands with Node.js 22+ installed.
 
 ~~~sh
 npm ci --ignore-scripts
@@ -173,9 +175,12 @@ For CLI use, substitute the authorized URL and omit the manifest argument if you
 ~~~sh
 npm run --silent scan:consent -- https://example.org/ > report.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --checkout /checkout > advanced.json
 ~~~
 
-The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity, account delivery, granular choices and GPC separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
+**Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Adding checkout blocks write requests throughout the scan. The scanner does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
+
+The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity and account delivery separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
 
 ### Development and verification
 

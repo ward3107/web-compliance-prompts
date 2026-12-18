@@ -157,3 +157,41 @@ test('inconsistent phases, unknown tools and invented clean verdicts cannot be i
     assert.throws(() => validate(data));
   }
 });
+
+const { plan } = require('../docs/site/scan-report.js');
+test('advanced scans accept only distinct named destinations on the original origin', () => {
+  const base = 'https://example.org/';
+  const args = ['--advanced', base];
+  const parsed = parseArgs([...args, '--page', '/shop', '--page', base + 'cart', '--checkout', '/checkout']);
+  assert.deepEqual(parsed.pages, ['/shop', base + 'cart']);
+  assert.equal(parsed.checkout, '/checkout');
+  assert.equal(parsed.advanced, true);
+  for (const destination of ['https://example.org.invalid/', '//other.test', 'http://example.org/cart',
+    'https://a@examPLE.org/shop', '/', '/shop?user=x', '/checkout#user', 'javascript:alert(1)', '/a\\b']) {
+    assert.throws(() => parseArgs([...args, '--page', destination]));
+  }
+  assert.throws(() => parseArgs(['--verify', base, '--checkout', '/pay']));
+  assert.throws(() => parseArgs([...args, '--checkout', '/pay', '--page', '/pay/']));
+  assert.throws(() => parseArgs([...args, '--page', '/1', '--page', '/2', '--page', '/3', '--page', '/4']));
+});
+
+test('advanced reports enforce step order and recompute category findings on import', () => {
+  const order = plan(1, true);
+  const steps = order.map(step => ({ ...step, widgetVisible: step.phase.startsWith('before_'),
+    totalCookies: 0, matches: [], loaders: [] }));
+  const report = { schema: 3, phase: 'consent_flow', expected: null, pages: 1, checkout: true,
+    observationMs: 100, steps, stopped: null };
+  assert.equal(flowReport(report).result, 'no_issues_observed');
+  const analytics = steps.find(s => s.phase === 'analytics' && s.page === 'checkout');
+  analytics.matches = [{ provider: 'Google tag / Tag Manager', requests: 2, cookies: 0, retained: 0 }];
+  analytics.loaders = ['ga4', 'gtm'].map(tool => ({ tool, requests: 1, failures: 0, duplicate: false, error: false }));
+  const result = flowReport(report);
+  assert.deepEqual(result.steps.find(s => s.phase === 'analytics' && s.page === 'checkout').issues, ['disallowed/gtm']);
+  assert.deepEqual(validate({ ...result, checkoutUrl: 'secret' }), result);
+  assert.throws(() => validate({ ...result, result: 'no_issues_observed' }));
+  for (const change of [{ checkout: false }, { pages: 8 }, { steps: steps.slice(1) }, { schema: 2 }]) {
+    assert.throws(() => flowReport({ ...report, ...change }));
+  }
+  analytics.page = 'https://example.org/';
+  assert.throws(() => flowReport(report));
+});

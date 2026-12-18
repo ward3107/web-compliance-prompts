@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased — portable desktop scanner
+
+- Bundle a verified Node.js runtime, locked Playwright packages and launchers for Windows x64, Linux x64, Apple Silicon and Intel Macs. Use an installed browser with separate temporary profiles.
+- Test the extracted packages on their target operating systems. Include platform links and SHA-256 checksums in the hosted Pages build while retaining the small source ZIP.
+
+## Unreleased — advanced consent checks
+
+- Test category choices and Global Privacy Control with isolated visits. Check consent persistence across additional same-origin pages and a test checkout.
+- Add progress feedback, bilingual numbered reports and per-category loader comparisons. Keep passive scans, six-step verification and earlier report imports available.
+
 ## Unreleased — installation verification
 
 - Add optional interactive consent checks to the local desktop scanner and CLI. Preserve the passive default and existing report imports.
