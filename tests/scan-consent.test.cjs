@@ -77,8 +77,29 @@ test('interactive actions and comparisons require explicit opt-in and a guided m
     { configured_trackers: ['meta', 'meta'] }, { configured_trackers: ['constructor'] }, { configured_trackers: null }]) {
     assert.throws(() => manifest({ ...data, ...edit }));
   }
-  fs.writeFileSync(file, ' '.repeat(65537) + JSON.stringify(data));
+  assert.throws(() => parseArgs(['--verify', url, '--manifest', folder]));
+  fs.writeFileSync(file, JSON.stringify(data).padEnd(65536));
+  assert.deepEqual(parseArgs(['--verify', url, '--manifest', file]).expected, ['ga4', 'meta']);
+  fs.appendFileSync(file, ' ');
   assert.throws(() => parseArgs(['--verify', url, '--manifest', file]));
+});
+
+test('manifest reads reject size changes and release the file on failure', t => {
+  const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wct-resize-'));
+  t.after(() => fs.rmSync(folder, { recursive: true }));
+  const file = path.join(folder, 'PLATFORM.json');
+  fs.writeFileSync(file, JSON.stringify({ format: 'web-compliance-platform-route',
+    version: 1, delivery: 'files', configured_trackers: [] }));
+  const stat = fs.fstatSync;
+  let descriptor;
+  t.mock.method(fs, 'fstatSync', fd => {
+    descriptor = fd;
+    const before = stat(fd);
+    fs.appendFileSync(file, ' ');
+    return before;
+  }, { times: 1 });
+  assert.throws(() => parseArgs(['--verify', 'https://example.org/', '--manifest', file]), /size changed/);
+  assert.throws(() => stat(descriptor), { code: 'EBADF' });
 });
 
 test('loader detection separates GA4 from GTM, excludes event calls and unrelated script paths', () => {

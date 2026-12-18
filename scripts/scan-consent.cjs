@@ -44,17 +44,34 @@ async function scanPage(page, value, observationMs = 3000) {
   }
 }
 
+function readManifest(file) {
+  const limit = 64 * 1024;
+  // Inspect and read the same open file. Bound the read even if it grows
+  // after inspection, and avoid waiting on pipes passed by mistake.
+  const fd = fs.openSync(file, fs.constants.O_RDONLY | fs.constants.O_NONBLOCK);
+  try {
+    const stat = fs.fstatSync(fd);
+    if (!stat.isFile() || stat.size > limit) throw new Error('Invalid manifest');
+    const bytes = Buffer.alloc(stat.size + 1);
+    let used = 0;
+    while (used < bytes.length) {
+      const n = fs.readSync(fd, bytes, used, bytes.length - used, null);
+      if (!n) break;
+      used += n;
+    }
+    if (used !== stat.size) throw new Error('Manifest size changed');
+    return manifest(JSON.parse(bytes.toString('utf8', 0, used)));
+  } finally {
+    fs.closeSync(fd);
+  }
+}
+
 function parseArgs(args) {
   const verify = args[0] === '--verify';
   if (!verify && args.length === 1) return { target: targetUrl(args[0]), verify };
   if (!verify || !(args.length === 2 || (args.length === 4 && args[2] === '--manifest'))) throw new Error('Usage');
   const target = targetUrl(args[1]);
-  let expected = null;
-  if (args.length === 4) {
-    const stat = fs.statSync(args[3]);
-    if (!stat.isFile() || stat.size > 65536) throw new Error('Invalid manifest');
-    expected = manifest(JSON.parse(fs.readFileSync(args[3], 'utf8')));
-  }
+  const expected = args.length === 4 ? readManifest(args[3]) : null;
   return { target, verify, expected };
 }
 
