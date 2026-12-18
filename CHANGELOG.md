@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased — advanced consent checks
+
+- Test category choices and Global Privacy Control with isolated visits. Check consent persistence across additional same-origin pages and a test checkout.
+- Add progress feedback, bilingual numbered reports and per-category loader comparisons. Keep passive scans, six-step verification and earlier report imports available.
+
 ## Unreleased — installation verification
 
 - Add optional interactive consent checks to the local desktop scanner and CLI. Preserve the passive default and existing report imports.

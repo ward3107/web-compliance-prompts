@@ -68,7 +68,10 @@ npm run scan:studio
 
 ~~~sh
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --checkout /checkout > advanced.json
 ~~~
+
+**בדיקה מתקדמת** מוסיפה מדידה בלבד, שיווק בלבד ואישור עם GPC. אפשר לצרף עד שלושה עמודים נוספים מאותו אתר ועמוד תשלום לניסוי. הסורק חוסם בקשות כתיבה בעמוד התשלום ואינו מבצע הזמנה. השתמשו בסביבת בדיקה וקראו את [מדריך הסורק](docs/SCANNER.md).
 
 הדוח אינו כולל כתובות, מזהי חשבונות, שמות עוגיות או ערכים. קוד יציאה 0 מציין שלא נצפו בעיות בבדיקות שנערכו, 1 מציין ממצאים לבדיקה ו־2 מציין קלט שגוי או בדיקה שלא הושלמה. הכלי עלול להחמיץ מעקב מאוחר או דרך שרת. האשף אינו סורק כתובות שהוזנו בשאלון.
 

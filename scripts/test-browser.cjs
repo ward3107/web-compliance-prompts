@@ -103,6 +103,13 @@ async function main() {
               await studio.locator('#target').fill(base + '/empty-installation?value=private');
               assert.equal(await studio.locator('#verify').isChecked(), false);
               await studio.locator('#verify').check();
+              await studio.locator('#advanced').check();
+              await studio.locator('#pages').fill('/shop\n/cart');
+              await studio.locator('#checkout').fill('https://other.invalid/payment');
+              await studio.locator('#run').click();
+              await studio.locator('#status[data-error=true]').waitFor();
+              assert.match(await studio.locator('#status').innerText(), /distinct paths/);
+              await studio.locator('#advanced').uncheck();
               const attach = data => studio.locator('#manifest').setInputFiles({ name: 'PLATFORM.json',
                 mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
               await attach({configured_trackers:['bad']});

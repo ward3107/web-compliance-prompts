@@ -17,9 +17,11 @@ module.exports = async function testVerification(scenario, browser, base) {
       '<script src="/install.js"></script><script>' + (opts.after || '') + '</script></body></html>';
     const report = await verifyConsent(browser, base + '/private?query=secret', {
       expected: opts.expected, observationMs: 180,
+      advanced: opts.advanced, pages: opts.pages, checkout: opts.checkout,
       async prepareContext(context) {
         await context.route('**/*', route => {
           const url = new URL(route.request().url());
+          if (opts.requests) opts.requests.push({ path: url.pathname, gpc: route.request().headers()['sec-gpc'] });
           if (url.origin === 'http://other.invalid') return route.fulfill({ contentType: 'text/html', body: '<p>Other origin</p>' });
           if (url.origin === base) {
             if (url.pathname === '/cookie-consent.js') return route.continue();
@@ -35,6 +37,36 @@ module.exports = async function testVerification(scenario, browser, base) {
     assert.doesNotMatch(JSON.stringify(report), /private|secret|_fbp|127\.0\.0\.1|GTM-ABC|G-ABC|123456789|abc12def34/i);
     return report;
   }
+
+  await scenario('advanced scan preserves partial choices and GPC across pages and checkout', async () => {
+    const requests = [];
+    const report = await run({ advanced: true, expected: Object.keys(all), pages: ['/products'], checkout: '/pay', requests,
+      after: 'if(location.pathname==="/pay")fetch("/submit",{method:"POST"}).catch(()=>{});' });
+    assert.equal(report.stopped, null, JSON.stringify(report.steps.at(-1)));
+    assert.equal(report.result, 'no_issues_observed', JSON.stringify(report.steps.filter(s => s.issues.length)));
+    assert.equal(report.steps.length, 25);
+    for (const phase of ['analytics', 'marketing', 'gpc']) {
+      const steps = report.steps.filter(s => s.phase === phase);
+      assert.deepEqual(steps.map(s => s.page), [0, 1, 'checkout']);
+      for (const step of steps) assert.deepEqual(step.loaders.map(l => l.tool),
+        phase === 'marketing' ? ['meta', 'tiktok'] : ['clarity', 'ga4']);
+    }
+    assert.ok(requests.some(r => r.path === '/pay' && r.gpc === '1'));
+    assert.ok(!requests.some(r => r.path === '/submit'));
+    assert.doesNotMatch(JSON.stringify(report), /products|\/pay/);
+  });
+
+  await scenario('advanced checks report ad traffic during analytics-only consent and GPC', async () => {
+    const report = await run({ advanced: true, ids: {}, after:
+      'window.addEventListener("compliance:consent",e=>{if(e.detail.analytics&&!e.detail.marketing){' +
+      'document.cookie="_fbp=secret";fetch("https://www.facebook.com/tr/",{mode:"no-cors"})}});' });
+    assert.equal(report.stopped, null);
+    assert.equal(report.result, 'review_required');
+    for (const phase of ['analytics', 'gpc']) {
+      assert.deepEqual(report.steps.find(s => s.phase === phase).issues, ['requests', 'cookies']);
+    }
+    assert.deepEqual(report.steps.find(s => s.phase === 'marketing').issues, []);
+  });
 
   await scenario('scanner verifies two fresh visits and five distinct consent-gated loaders', async () => {
     const before = browser.contexts().length;

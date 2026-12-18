@@ -173,9 +173,12 @@ For CLI use, substitute the authorized URL and omit the manifest argument if you
 ~~~sh
 npm run --silent scan:consent -- https://example.org/ > report.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --checkout /checkout > advanced.json
 ~~~
 
-The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity, account delivery, granular choices and GPC separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
+**Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Checkout observation blocks write requests and does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
+
+The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity and account delivery separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
 
 ### Development and verification
 

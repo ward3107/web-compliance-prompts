@@ -8,6 +8,13 @@
     rejected: ['After rejection', 'לאחר דחייה'],
     before_accept: ['New visit', 'ביקור נפרד'],
     accepted: ['After acceptance', 'לאחר אישור'],
+    return_accepted: ['Return with consent', 'חזרה עם הסכמה'],
+    before_analytics: ['Before analytics choice', 'לפני בחירה במדידה'],
+    analytics: ['Analytics only', 'מדידה בלבד'],
+    before_marketing: ['Before marketing choice', 'לפני בחירה בשיווק'],
+    marketing: ['Marketing only', 'שיווק בלבד'],
+    before_gpc: ['First visit with GPC', 'ביקור ראשון עם GPC'],
+    gpc: ['Accept all with GPC', 'אישור הכול עם GPC'],
     withdrawn: ['After withdrawal', 'לאחר ביטול הסכמה'],
     reloaded: ['Reload after withdrawal', 'רענון לאחר ביטול']
   };
@@ -18,7 +25,9 @@
     preferences_missing: ['The preferences button was unavailable. Restore the installer’s visible settings button to allow withdrawal.', 'לחצן ההעדפות אינו זמין. החזירו את לחצן ההגדרות של חבילת ההתקנה כדי לאפשר ביטול הסכמה.'],
     choice_unconfirmed: ['The banner did not confirm this choice. Check privacy signals and script errors.', 'הבחירה לא אושרה בבאנר. בדקו הגדרות פרטיות ושגיאות סקריפט.'],
     navigation: ['The page navigated during the check. Test a stable page.', 'העמוד עבר לכתובת אחרת במהלך הבדיקה. נסו עמוד ללא הפניות.'],
-    choice_not_saved: ['The refusal was not confirmed after refresh. Check consent storage and initialization.', 'הסירוב לא אומת לאחר רענון. בדקו את שמירת ההעדפות ואת אתחול הבאנר.'],
+    choice_not_saved: ['The saved choice did not carry over. Check consent storage and initialization on this page.', 'הבחירה לא נשמרה במעבר לעמוד הזה. בדקו את שמירת ההעדפות ואת אתחול הבאנר.'],
+    page_changed: ['The page redirected. Verify its final path and any cart requirements.', 'העמוד הפנה לנתיב אחר. בדקו את הנתיב הסופי ואת דרישות סל הקניות.'],
+    gpc_unconfirmed: ['The banner did not confirm the GPC signal. Check browser support and the installed widget.', 'הבאנר לא זיהה את אות הפרטיות GPC. בדקו את התמיכה בדפדפן ואת התקנת הבאנר.'],
     action_failed: ['Could not operate the banner. Check for overlays or script errors and retry.', 'הפעלת הבאנר נכשלה. בדקו אם רכיב מסתיר אותו או אם יש שגיאות סקריפט ונסו שוב.']
   };
   const hints = {
@@ -28,6 +37,7 @@
     duplicate: ['Repeated loader', 'טעינה כפולה'],
     failed: ['Load failed', 'טעינה נכשלה'],
     integration: ['Integration error', 'שגיאת חיבור'],
+    disallowed: ['Outside consent', 'ללא הסכמה מתאימה'],
     extra: ['Outside package', 'מחוץ לחבילה'],
     missing: ['Loader not seen', 'טעינה שלא זוהתה']
   };
@@ -38,6 +48,7 @@
     duplicate: ['Look for repeated setup in a plugin, template or GTM. Keep one loader per destination and check for retries.', 'בדקו אם תוסף, תבנית או GTM מפעילים אותו כלי. השאירו טעינה אחת ליעד ובדקו גם ניסיונות חוזרים.'],
     failed: ['Check blocked scripts, response codes and the content security policy for the affected tools.', 'בדקו חסימת סקריפטים, קודי תגובה ומדיניות אבטחת תוכן עבור הכלים שסומנו.'],
     integration: ['Check for an existing installation or a provider initialization or shutdown error.', 'בדקו אם יש התקנה קיימת או שגיאה בהפעלה או בעצירה של הספק.'],
+    disallowed: ['Check category rules and direct loads. GTM needs both choices. GPC should keep marketing off.', 'בדקו את שיוך הקטגוריות והטעינות הישירות. GTM דורש אישור לשתי הקטגוריות. עם GPC השיווק אמור להישאר כבוי.'],
     extra: ['Check whether a plugin or GTM adds tools outside the package. Verify that visitors are informed.', 'בדקו אם תוסף או GTM מוסיפים כלים מחוץ לחבילה, וודאו שהמידע מוצג למבקרים.'],
     missing: ['Verify the active package, public IDs and consent triggers. A proxied loader can escape detection.', 'בדקו את החבילה הפעילה, המזהים ותנאי ההפעלה. טעינה דרך שרת מתווך עלולה לחמוק מזיהוי.']
   };
@@ -53,6 +64,22 @@
     container.replaceChildren();
     const { stopped, steps, expected } = report;
     const advice = new Set();
+    function stepName(step) {
+      const phase = pick(...labels[step.phase]);
+      if (!step.page) return phase;
+      const place = step.page === 'checkout' ? pick('Checkout', 'תשלום') : pick('Page ', 'עמוד ') + step.page;
+      return place + ' · ' + phase;
+    }
+    if (report.schema === 3) {
+      const order = ScanReport.plan(report.pages, report.checkout);
+      const flagged = steps.filter(s => s.issues.length).length;
+      const summary = node(container, 'div', '', 'expected');
+      node(summary, 'strong', pick('Advanced checks', 'בדיקה מתקדמת'));
+      node(summary, 'p', pick(steps.length + ' of ' + order.length + ' steps observed · ' + flagged + ' to review',
+        'נצפו ' + steps.length + ' מתוך ' + order.length + ' שלבים · ' + flagged + ' לבדיקה'));
+      if (report.checkout) node(summary, 'p', pick('Checkout was observed without form interaction. Write requests were blocked.',
+        'עמוד התשלום נבדק ללא מילוי טפסים. בקשות כתיבה נחסמו.'));
+    }
     if (stopped) node(container, 'p', pick(...reasons[stopped]), 'warning');
     if (expected !== null) {
       const box = node(container, 'div', '', 'expected');
@@ -64,7 +91,7 @@
       const line = node(list, 'li', '', 'stage');
       const title = node(line, 'div', '', 'stage-title');
       node(title, 'span', String(index + 1), 'step-no');
-      node(title, 'h3', pick(...labels[step.phase]));
+      node(title, 'h3', stepName(step));
       const requests = step.matches.reduce((n, m) => n + m.requests, 0);
       node(title, 'span', pick(requests + ' requests · ' + step.totalCookies + ' cookies',
         requests + ' בקשות · ' + step.totalCookies + ' עוגיות'), 'totals');
@@ -79,7 +106,7 @@
         for (const issue of step.issues) {
           const [kind, tool] = issue.split('/');
           advice.add(kind);
-          const providers = step.matches.filter(m => kind === 'requests' ? m.requests :
+          const providers = ScanReport.restricted(step).filter(m => kind === 'requests' ? m.requests :
             kind === 'cookies' ? m.cookies > m.retained : m.retained).map(m => m.provider);
           const subject = tool ? tools[tool] : providers.join(', ');
           node(warnings, 'span', pick(...hints[kind]) + ' — ' + subject);

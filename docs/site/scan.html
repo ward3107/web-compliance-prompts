@@ -36,13 +36,25 @@
           <label for="verify"><input id="verify" type="checkbox" aria-describedby="verify-note" aria-controls="comparison"><span data-he="בדיקת שינויים בהסכמה">Test consent changes</span></label>
           <p class="small" id="verify-note" data-he="בסימון האפשרות הסורק ידחה, יאשר ויבטל הסכמה בבאנר של Web Compliance. הפעולות עלולות לשלוח אירועים אמיתיים. מומלץ לבדוק בסביבת ניסוי. ללא סימון, הסורק לא ילחץ על הבאנר.">When checked, the scanner rejects, accepts and withdraws consent on the Web Compliance banner. This can send real events. Use a test site. Leave unchecked for a first visit without clicks.</p>
           <div id="comparison" hidden>
+            <label for="advanced"><input id="advanced" type="checkbox" aria-describedby="advanced-note" aria-controls="destinations"><span data-he="בדיקה מתקדמת">Advanced checks</span></label>
+            <p class="small" id="advanced-note" data-he="בדקו מדידה בלבד, שיווק בלבד ואישור עם אות הפרטיות GPC. אפשר להוסיף עמודים כדי לבדוק שהבחירה נשמרת.">Test analytics only, marketing only and acceptance with Global Privacy Control (GPC). Add pages to check if choices carry over.</p>
+            <div id="destinations" hidden>
+              <label for="pages" data-he="עמודים נוספים (רשות)">Additional pages (optional)</label>
+              <textarea id="pages" rows="3" dir="ltr" maxlength="6146" placeholder="/shop&#10;/cart" spellcheck="false" aria-describedby="pages-note"></textarea>
+              <p class="small" id="pages-note" data-he="עד שלושה נתיבים באותו אתר, אחד בשורה. השתמשו בנתיבים שמתחילים בלוכסן, ללא פרמטרים או מידע אישי.">Up to three paths on this site, one per line. Start with a slash. Omit queries, fragments and private details.</p>
+              <label for="checkout" data-he="עמוד תשלום לניסוי (רשות)">Test checkout (optional)</label>
+              <input id="checkout" dir="ltr" maxlength="2048" placeholder="/checkout" spellcheck="false" aria-describedby="checkout-note">
+              <p class="small" id="checkout-note" data-he="השתמשו בעמוד ניסוי ללא פרטי לקוחות. הסורק צופה בעמוד בלי למלא טפסים או לבצע הזמנה. חסימת בקשות כתיבה עלולה להשפיע על התצוגה.">Use a test page without customer details. The scanner observes checkout without filling forms or ordering. Blocking write requests can affect the page.</p>
+              <p id="estimate" class="small"></p>
+            </div>
             <label for="manifest" data-he="השוואה לחבילת ההתקנה (רשות)">Compare with installation (optional)</label>
             <p class="small" id="manifest-note" data-he="בחרו את PLATFORM.json מחבילת ההתקנה של האשף. נבדקים שמות הכלים בלבד.">Choose PLATFORM.json from the guided installation ZIP. Only tool names are compared.</p>
             <input type="file" id="manifest" dir="ltr" accept=".json,application/json" aria-describedby="manifest-note">
             <button id="remove-manifest" class="plain" type="button" hidden data-he="הסרת הקובץ">Remove file</button>
           </div>
         </div>
-        <button id="run" class="primary" type="submit" data-he="בדיקת העמוד">Scan page</button>
+        <button id="run" class="primary" type="submit">Scan page</button>
+        <progress hidden id="progress" aria-label="Scan progress" data-he-label="התקדמות הבדיקה"></progress>
       </form>
       <section id="setup">
         <h2 data-he="סריקה מהמחשב שלכם">Scan from your computer</h2>

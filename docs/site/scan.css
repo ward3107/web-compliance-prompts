@@ -95,8 +95,13 @@ li + li { margin-top: 8px }
 
 .interactive { background: #f7f5ff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }
 .interactive label:first-child { margin: 0 }
-label[for=verify] { display: flex; align-items: center; gap: 10px; cursor: pointer }
-#verify { width: 21px; min-height: 21px; margin: 0; flex: none; accent-color: var(--accent) }
+label[for=verify], label[for=advanced] { display: flex; align-items: center; gap: 10px; cursor: pointer }
+#verify, #advanced { width: 21px; min-height: 21px; margin: 0; flex: none; accent-color: var(--accent) }
+#destinations { margin-block: 18px; border-bottom: 1px solid var(--line); padding-bottom: 16px }
+#estimate { color: var(--accent); font-weight: 650 }
+#pages { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; color: var(--ink); border-radius: 12px; padding: 10px 16px; border: 1px solid #918aad }
+#pages:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
+#progress { width: 100%; accent-color: var(--accent); margin-top: 10px }
 #comparison { border-top: 1px solid var(--line); margin-top: 14px; padding-top: 14px }
 #manifest { margin-top: 10px; font-size: .875rem; padding: 10px }
 #manifest::file-selector-button { font: inherit; color: var(--accent); cursor: pointer }

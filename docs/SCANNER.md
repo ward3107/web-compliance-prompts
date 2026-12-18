@@ -21,6 +21,14 @@ npm run scan:studio
 
 The desktop window runs from local assets, opens no listening server and uses a separate browser process for the site. The hosted and offline studio viewers open saved reports without visiting the target URL.
 
+### Advanced checks
+
+Enable **Test consent changes** and **Advanced checks**. Use the primary page for the banner choices. The scanner adds three clean visits for analytics only, marketing only and accepting with Global Privacy Control. It sends the `Sec-GPC: 1` header and sets the browser privacy signal for the GPC visit. The toolkit should keep marketing off. Only GA4 and Clarity are expected with analytics alone or GPC. Only Meta and TikTok are expected with marketing alone. GTM requires both categories.
+
+Optionally enter up to three additional paths such as `/shop` and `/cart`, one per line, plus a dedicated test checkout. Each must be a different page on the same origin. Omit queries, fragments and personal details. The scanner visits them in order after each saved choice to check whether it carries over. It returns to the primary page to withdraw consent. The report uses page numbers in input order and a checkout label. Keep your own record of the paths.
+
+Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. It blocks methods other than GET, HEAD and OPTIONS during checkout observation and disables service workers for runs with a checkout. This can affect page behavior and block analytics requests. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
+
 ### Interpret the report
 
 - **Incomplete** means a step could not be verified. Check the final origin, the visible Web Compliance banner, its preferences button and stored choices. The interactive check stops on an origin change or missing control. Other banners and opt-out-only setups need manual testing.
@@ -36,6 +44,7 @@ Replace the example URL with an authorized test page. The second command makes r
 ~~~sh
 npm run --silent scan:consent -- https://example.org/ > first-visit.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --page /cart --checkout /checkout --manifest PLATFORM.json > advanced.json
 ~~~
 
 Exit code 0 means no issues observed in the selected checks, 1 means review findings, and 2 means incomplete or invalid input. An incomplete interactive report retains completed steps. Never expose the CLI as a public service.
@@ -52,6 +61,14 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 2. באתר שבו מותקן באנר ההסכמה של Web Compliance סמנו **בדיקת שינויים בהסכמה**. להשוואה עם האשף בחרו את **PLATFORM.json** מתוך חבילת ההתקנה שהעליתם. בחבילת WordPress הקובץ נמצא בתיקייה `web-compliance/`. אפשר לדלג על ההשוואה.
 3. הפעילו את הבדיקה. בביקור הראשון הסורק בודק מה נטען לפני הבחירה ואחרי דחייה. בביקור נפרד ונקי הוא בודק מה קורה לפני האישור, אחרי אישור, לאחר פתיחת ההעדפות וביטול ההסכמה ושוב לאחר רענון. כל שלב נמשך שלוש שניות בתוספת זמני טעינה.
 4. קראו את ההמלצות ולחצו על **בדיקה חוזרת** לאחר התיקון. שינוי הכתובת מאפס את בחירת הבדיקה והקובץ. סגירת החלון עוצרת את הבדיקה.
+
+### בדיקה מתקדמת
+
+סמנו **בדיקת שינויים בהסכמה** ואחריה **בדיקה מתקדמת**. הסורק מוסיף ביקורים נפרדים למדידה בלבד, לשיווק בלבד ולאישור עם אות הפרטיות GPC בדפדפן ובכותרת הבקשה. במדידה בלבד או עם GPC צפויים לפעול רק GA4 ו־Clarity. בשיווק בלבד צפויים רק Meta ו־TikTok. הפעלת GTM דורשת את שתי הקטגוריות.
+
+אפשר להוסיף עד שלושה נתיבים נפרדים באותו אתר, למשל `/shop` ו־`/cart`, ועמוד תשלום לניסוי. הזינו נתיב אחד בשורה ללא פרמטרים או מידע אישי. לאחר כל בחירה הסורק עובר בין העמודים ובודק שההסכמה נשמרה. הדוח מציג מספרי עמודים לפי סדר ההזנה ותווית לעמוד התשלום. רשמו את הנתיבים בנפרד.
+
+השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בעמוד התשלום מותרות רק בקשות GET, HEAD ו־OPTIONS. בדיקה שכוללת תשלום משביתה גם את שירותי הרקע של האתר. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
 
 ### קריאת התוצאות
 

@@ -247,6 +247,15 @@ async function main(){
         matches:[{provider:'Meta Pixel',requests:2,cookies:1}]};
       const upload=buffer=>page.locator('#file').setInputFiles({name:'report.json',mimeType:'application/json',buffer});
       const sample=await page.evaluate(()=>ScanFlow.example());
+      const advanced=await page.evaluate(()=>ScanReport.flowReport({schema:3,phase:'consent_flow',
+        observationMs:3000,expected:null,pages:1,checkout:true,stopped:null,
+        steps:ScanReport.plan(1,true).map(s=>({...s,matches:[],loaders:[],totalCookies:0,widgetVisible:s.phase.startsWith('before_')}))}));
+      await upload(Buffer.from(JSON.stringify(advanced)));
+      await page.locator('#report[data-mode=imported]').waitFor();
+      assert.equal(await page.locator('#flow .stage').count(),25);
+      assert.match(await page.locator('#flow').innerText(),/תשלום · אישור הכול עם GPC/);
+      assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+      await page.locator('#reset').click();
       await upload(Buffer.from(JSON.stringify({...sample,url:'private',steps:sample.steps.map(s=>({...s,raw:'secret'}))})));
       await page.locator('#report[data-mode=imported]').waitFor();
       assert.equal(await page.locator('#flow .stage').count(),6);

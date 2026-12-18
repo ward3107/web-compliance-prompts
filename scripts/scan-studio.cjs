@@ -32,7 +32,7 @@ async function openStudio(browser) {
   let busy = false;
   let worker;
   page.on('close', () => { if (worker) void worker.close(); });
-  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null) => {
+  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null, extra = null) => {
     const source = new URL(frame.url());
     if (frame !== page.mainFrame() || source.origin !== origin || source.pathname !== '/scan.html' ||
         busy || typeof value !== 'string' || value.length > 2048 || typeof verify !== 'boolean') return null;
@@ -41,7 +41,12 @@ async function openStudio(browser) {
       const target = targetUrl(value);
       worker = await chromium.launch();
       if (page.isClosed()) return null;
-      if (verify) return await verifyConsent(worker, target, { expected });
+      if (verify) return await verifyConsent(worker, target, {
+        expected, advanced: extra !== null, pages: extra?.pages, checkout: extra?.checkout,
+        onProgress: (step, total) => page.evaluate(([step, total]) => {
+          window.dispatchEvent(new CustomEvent('scan:progress', { detail: { step, total } }));
+        }, [step, total])
+      });
       const visitor = await worker.newPage({ acceptDownloads: false });
       return await scanPage(visitor, target);
     } catch {
