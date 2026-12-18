@@ -1,0 +1,11 @@
+{
+  "name": "web-compliance-prompts",
+  "compatibility_date": "2026-10-19",
+  "keep_vars": true,
+  "build": {
+    "command": "python3 -m venv generated/worker-env && generated/worker-env/bin/python -m pip install --require-hashes -r requirements.txt && generated/worker-env/bin/python scripts/build_site.py --output generated/worker-site"
+  },
+  "assets": {
+    "directory": "./generated/worker-site"
+  }
+}

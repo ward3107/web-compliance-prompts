@@ -1,5 +1,6 @@
 import hashlib
 import json
+import shlex
 import tempfile
 import unittest
 import zipfile
@@ -13,6 +14,15 @@ from build_site import build, public_files
 
 
 class DistributionTests(unittest.TestCase):
+    def test_worker_serves_only_the_static_build(self):
+        config = json.loads((ROOT / 'wrangler.jsonc').read_text())
+        assets = (ROOT / config['assets']['directory']).resolve()
+        self.assertEqual(assets, ROOT / 'generated' / 'worker-site')
+        command = shlex.split(config['build']['command'])
+        self.assertEqual(command[-3:-1], ['scripts/build_site.py', '--output'])
+        self.assertEqual((ROOT / command[-1]).resolve(), assets)
+        self.assertIn('--require-hashes', command)
+
     def test_scanner_download_uses_canonical_sources_and_is_available_offline(self):
         with tempfile.TemporaryDirectory() as directory:
             output = build(directory)
