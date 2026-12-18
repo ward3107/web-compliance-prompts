@@ -16,12 +16,14 @@ For developers using an AI editor, the separate [MCP connection page](https://wa
 
 Choose “מערכת אחרת” in the wizard. Extract the package and open `preview.html` locally. Upload only `cookie-consent.js`, `cookie-consent.css`, `theme.css`, and `install.js` to `/web-compliance/`. Copy `embed.html.txt` into the site's custom HTML/layout. The installer creates the preferences button itself and guards against duplicate initialization. A closed platform must allow custom scripts; this is not an automatic integration with every website builder.
 
-Load the files once in the browser shell for SPAs. Replace direct tracker loads with [category registrations](../widgets/cookie-consent/README.md#wiring-your-tags) and implement shutdown on abort. Existing integrations can still use `compliance:consent`. Remove the snippet and four files to uninstall. WordPress users still use the normal ZIP upload flow.
+Load the files once in the browser shell for SPAs. Remove direct tracker loads. Use [category registrations](../widgets/cookie-consent/README.md#wiring-your-tags) for tools outside the guided setup and implement shutdown on abort. Existing integrations can still use `compliance:consent`. Remove the snippet and four files to uninstall. WordPress users still use the normal ZIP upload flow.
 
 
 The [guided flow](https://ward3107.github.io/web-compliance-prompts/start.html) is the entry point for clients who do not work with source code. The advanced customizer remains available.
 
 ## Delivered scope
+
+- Step 2 offers [optional tracking integrations](TRACKER-INTEGRATIONS.md) for WordPress, HTML and supported framework installations. Enter and confirm public IDs for GA4, GTM, Meta Pixel, Microsoft Clarity or TikTok Pixel. Recheck imported IDs before exporting. Changes to these settings flag existing document drafts for review.
 
 - Language-specific title, body and action-label editing with reset to original copy. Straight, rounded or pill buttons; three button sizes with at least 44px height; four text sizes. Overrides are escaped plain text and travel with downloads, saved projects and legal-review packets.
 - Twelve shared design presets, custom background/text/button colors, corner radius, font and placement. Text contrast is checked before installation export; saved projects from the original three-preset release still load.
@@ -55,10 +57,10 @@ node scripts/test-wordpress.cjs
 docker compose -p wct-guided-qa -f tests/wordpress.compose.yml down --volumes
 ```
 
-The QA site is bound to `127.0.0.1:8766`; its database and site files are ephemeral. The test uploads the ZIP produced by the guided browser test, activates it through WordPress, verifies actual front-end controls/theme, settings, deactivation of assets and anonymous access restrictions. Do not reuse these synthetic QA credentials or this Compose configuration for hosting.
+The QA site is bound to `127.0.0.1:8766` with ephemeral storage. The test uploads the ZIP produced by the guided Chromium test, activates it through WordPress and verifies the front-end controls, theme, settings, deactivation of assets and anonymous access restrictions. It intercepts vendor scripts to check requests before acceptance, after acceptance and after withdrawal with reload. Run `npm run test:browser` for additional consent and withdrawal scenarios. Do not reuse these synthetic QA credentials or this Compose configuration for hosting.
 
 ## Commercial next steps
 
 Current self-service access has no charge. Prices and checkout are deliberately absent until the offer and costs are approved. A sensible pilot separates the software/installation service from optional professional legal work, with the inclusions, exclusions, support and update period stated before purchase. Establish support cost and partner lawyer terms before claiming any price advantage; no market-lowest price has been researched or promised.
 
-Future work includes vendor-specific integrations, additional platform installers, and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.
+Future work includes additional platform installers and a consent-based lawyer referral/booking flow once a partner is engaged. Account storage, billing, automated monitoring and partner details require their own implementation and verification. None of these are represented as currently active.

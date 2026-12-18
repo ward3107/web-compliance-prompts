@@ -3,7 +3,10 @@
   var version='1.0',titles={privacy:'מדיניות פרטיות',terms:'תנאי שימוש',refunds:'מדיניות ביטולים והחזרים'};
   var fields={owner:'שם בעל העסק / החברה',address:'כתובת העסק',activity:'מה העסק מציע?',data:'איזה מידע נאסף ובאילו דרכים?',purposes:'לשם מה משתמשים בכל סוג מידע?',recipients:'מי מקבל מידע, לאיזו מטרה ובאילו מדינות?',retention:'לכמה זמן נשמר כל סוג מידע ומתי הוא נמחק?',transfers:'העברת מידע לחו״ל וההסדר שנבדק (או: אין העברה)',consequences:'אילו פרטים נדרשים, האם מסירתם חובה ומה קורה אם לא מוסרים אותם?',security:'אמצעי אבטחה שקיימים בפועל',tracking:'שמות כלי המדידה והפרסום ומה הם עושים',accounts:'כללי הרשמה, ניהול וסגירת חשבונות',content:'זכויות בתוכן האתר ותוכן שמעלים משתמשים',saleTypes:'מה נמכר: מוצרים, שירותים, תוכן דיגיטלי או מנויים?',fulfilment:'תשלום, אספקה ומועדי השירות',cancelChannels:'דרכי ביטול נוספות שקיימות בפועל: טלפון, כתובת וקישור',cancelTerms:'תנאי ביטול מוצעים, מועדים ודמי ביטול — לבדיקת עורך דין',returnProcess:'איך מחזירים מוצר ומי נושא בעלות ההחזרה?',refundProcess:'איך ומתי מטפלים בהחזר כספי?',specialCases:'מקרים מיוחדים: מוצר מותאם, תוכן דיגיטלי, מנוי או שירות שהחל'};
   var sources=[{title:'הרשות להגנת הפרטיות — חובת יידוע',url:'https://www.gov.il/BlobFolder/legalinfo/duty_to_notify/he/notify13.pdf'},{title:'מדריך ממשלתי לצרכנות — ביטול עסקאות',url:'https://www.gov.il/BlobFolder/generalpage/information-olim-consumerism/he/smart-consumerism-he.pdf'}];
-  function facts(project,details){var values=project.values||{},answers=project.answers||{},out={market:values.market,business:values['business-name']||'',website:values['site-url']||'',email:values['contact-email']||'',privacy:values['privacy-url']||'',answers:{},details:{}};['sales','accounts','forms','tracking','sensitive'].forEach(function(k){out.answers[k]=answers[k]||'unknown';});Object.keys(fields).forEach(function(k){out.details[k]=details[k]||'';});return out;}
+  function facts(project,details){var values=project.values||{},answers=project.answers||{},out={market:values.market,business:values['business-name']||'',website:values['site-url']||'',email:values['contact-email']||'',privacy:values['privacy-url']||'',answers:{},details:{}};['sales','accounts','forms','tracking','sensitive'].forEach(function(k){out.answers[k]=answers[k]||'unknown';});Object.keys(fields).forEach(function(k){out.details[k]=details[k]||'';});
+    if(project.integrations && Object.keys(project.integrations).length)out.integrations=Object.assign({},project.integrations);
+    return out;
+  }
   function build(project,details){
     var f=facts(project,details);if(f.market!=='il')throw new Error('Israel-only drafts');
     var missing=[],d=f.details;
@@ -15,6 +18,14 @@
       section('המידע שנאסף ודרכי האיסוף',value('data'))+section('מטרות השימוש במידע',value('purposes'))+section('מסירת מידע והשלכות אי־מסירתו',value('consequences'))+
       section('מקבלי המידע',value('recipients'))+section('מידע שמועבר מחוץ לישראל',value('transfers'))+section('משך שמירת המידע',value('retention'));
     var trackingAnswer=answer('tracking');privacy+=section('עוגיות וכלי מעקב','כלי מדידה או פרסום לפי תשובת העסק: '+trackingAnswer+'.\n'+(f.answers.tracking==='no'?'יש להשלים מיפוי של העוגיות הטכניות ושל נתוני השרת; היעדר כלי פרסום אינו מעיד שאין איסוף מידע.':value('tracking'))+'\n[לבדיקה: התאמה בין הבאנר, אפשרויות שינוי ההסכמה והבקשות שהאתר שולח בפועל.]');
+    if(f.integrations){
+      var names={ga4:'Google Analytics 4',gtm:'Google Tag Manager',meta:'Meta Pixel',clarity:'Microsoft Clarity',tiktok:'TikTok Pixel'};
+      var selected=Object.keys(f.integrations).map(function(key){return names[key];});
+      privacy+=section('כלים שנבחרו בחבילת ההתקנה',selected.join(', ')+
+        '\n[לבדיקה מול האתר בפועל: אילו כלים הופעלו, לאילו מטרות, למי מועבר מידע ולכמה זמן הוא נשמר.'+
+        (f.integrations.clarity?' בדקו הקלטות ביקור והסתרת מידע רגיש.':'')+
+        (f.integrations.gtm?' בדקו גם את התגים שבתוך המכל.':'')+']');
+    }
     privacy+=section('אבטחת המידע',value('security'))+section('פניות בנושא מידע אישי','לפניות בנוגע למידע, לעיון בו או לבקשת תיקונו ניתן לפנות אל '+f.email+'. אופן הטיפול והזכאות ייבחנו לפי הדין החל.\n[לבדיקה: נוהל זיהוי הפונה, טיפול בבקשה, חריגים ומועדי מענה; אין להבטיח מחיקה גורפת.]')+
       section('מידע רגיש או מידע על ילדים','לפי תשובת העסק: '+answer('sensitive')+'.\n[לבדיקה פרטנית: סוג המידע, קהל היעד וההתאמות הנדרשות, ככל שרלוונטי.]')+
       section('עדכונים','[להשלמה לפני פרסום: תאריך תחולה, תאריך עדכון ודרך הודעה על שינוי מהותי.]');

@@ -69,6 +69,73 @@ async function main(){
    await page.reload();await page.waitForFunction(()=>!document.getElementById('next').disabled);await page.evaluate(axe);
    const result=await page.evaluate(()=>axe.run(document,{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));assert.deepEqual(result.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.target)})),[]);
    await page.setViewportSize({width:360,height:740});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.screenshot({path:path.join(out,'guided-'+name+'-mobile.png'),fullPage:true});
+   // Enable optional integrations only after a deliberate review. Do not allow
+   // a downloaded project to smuggle in a tag manager container on resume.
+   await page.goto(base+'/start.html?platform=wordpress&ui=he');
+   await page.waitForFunction(()=>!document.getElementById('next').disabled);
+   await page.locator('#site-url').fill('https://example.org');
+   await page.locator('#business-name').fill('Integration test');
+   await page.locator('#contact-email').fill('private-tags@example.org');
+   await page.locator('#next').click();
+   await page.locator('#privacy-url').fill('/privacy');
+   await page.locator('#answer-tracking').selectOption('yes');
+   await page.locator('#tracker-gtm').fill('https://invalid.example.com');
+   await page.locator('#next').click();
+   assert.equal(await page.locator('#tracker-gtm').getAttribute('aria-invalid'),'true');
+   const ids={ga4:'G-ABC1234567',gtm:'GTM-ABCD123',meta:'123456789012345',clarity:'abc12def34',tiktok:'XYZ01234567890ABC123'};
+   for(const [key,id] of Object.entries(ids))await page.locator('#tracker-'+key).fill(id);
+   await page.locator('#next').click();
+   assert.equal(await page.locator('#tracker-approval').isVisible(),true);
+   await page.locator('#tracker-approval').check();
+   await page.locator('#tracker-meta').fill('1234567890123456');
+   assert.equal(await page.locator('#tracker-approval').isChecked(),false);
+   await page.locator('#tracker-meta').fill(ids.meta);
+   await page.locator('#tracker-approval').check();
+   await page.evaluate(axe);
+   const trackerAudit=await page.evaluate(()=>axe.run(document.getElementById('tracker-panel'),{runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));
+   assert.deepEqual(trackerAudit.violations.map(v=>({id:v.id,nodes:v.nodes.map(n=>n.failureSummary)})),[]);
+   await page.setViewportSize({width:360,height:740});
+   assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));
+   await page.setViewportSize({width:1320,height:900});
+   await page.locator('#tracker-panel').screenshot({path:path.join(out,'trackers-'+name+'.png')});
+   await page.locator('#next').click();
+   await page.locator('[data-theme=night]').click();
+   await page.locator('#guided-preview').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
+   await page.frameLocator('#guided-preview').locator('.cc-root').filter({hasText:'Microsoft Clarity'}).waitFor();
+   await page.frameLocator('#guided-preview').locator('[data-cc=accept]').click();
+   await page.locator('#next').click();
+   assert.match(await page.locator('#summary').innerText(),/GTM-ABCD123/);
+   const configured=await download(page,'download-install','with-trackers-'+name+'.zip');
+   execFileSync('python',['-c',[
+    'import sys,json,zipfile',
+    'z=zipfile.ZipFile(sys.argv[1]);p="web-compliance/"',
+    'assert z.testzip() is None',
+    'assert b"data-wct-preview" in z.read(p+"preview.html")',
+    'assert b"GTM-ABCD123" in z.read(p+"install.js")',
+    'assert b"private-tags@example.org" not in z.read(p+"install.js")',
+    'm=json.loads(z.read(p+"PLATFORM.json"))',
+    'assert set(m["configured_trackers"])=={"ga4","gtm","meta","clarity","tiktok"} and m["tracker_integration"]=="not_tested"'
+   ].join('\n'),configured]);
+   const tagged=await download(page,'save-project','with-trackers-'+name+'.json');
+   const data=JSON.parse(fs.readFileSync(tagged,'utf8'));
+   assert.deepEqual(data.integrations,ids);
+   await page.goto(base+'/start.html?ui=en');
+   await page.waitForFunction(()=>!document.getElementById('next').disabled);
+   await page.locator('#resume-details summary').click();
+   await page.locator('#resume-project').setInputFiles({name:'tampered.json',mimeType:'application/json',
+     buffer:Buffer.from(JSON.stringify({...data,integrations:{ga4:'G-ABC1234&send_to=other'}}))});
+   await page.waitForFunction(()=>document.getElementById('resume-project').value==='');
+   assert.equal(await page.locator('#site-url').inputValue(),'');
+   await page.locator('#resume-project').setInputFiles(tagged);
+   await page.waitForFunction(()=>document.getElementById('platform').value==='wordpress');
+   await page.locator('#next').click();
+   assert.equal(await page.locator('#tracker-gtm').inputValue(),ids.gtm);
+   assert.equal(await page.locator('#tracker-approval').isChecked(),false);
+   await page.locator('#next').click();
+   assert.equal(await page.locator('#tracker-approval').isVisible(),true);
+   await page.locator('#clear-trackers').click();
+   await page.locator('#next').click();
+   assert.equal(await page.locator('[data-step="2"]').isVisible(),true);
    assert.deepEqual(errors,[]);assert.deepEqual(unexpected,[]);console.log(name+': guided flow, unknowns, safe links, legal ZIP, WordPress ZIP, private data separation, resume validation, accessibility and mobile passed');
   }finally{await browser.close();}
  }}finally{await new Promise(resolve=>server.close(resolve));}

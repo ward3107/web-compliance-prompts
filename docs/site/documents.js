@@ -10,7 +10,7 @@
   function current(){return engine.facts(getProject(),details());}
   function allowed(){return getProject().values.market==='il';}
   function stale(){return !!snapshot&&JSON.stringify(snapshot)!==JSON.stringify(current());}
-  function sourceProject(){return {values:{market:snapshot.market,'business-name':snapshot.business,'site-url':snapshot.website,'contact-email':snapshot.email,'privacy-url':snapshot.privacy},answers:snapshot.answers};}
+  function sourceProject(){return {values:{market:snapshot.market,'business-name':snapshot.business,'site-url':snapshot.website,'contact-email':snapshot.email,'privacy-url':snapshot.privacy},answers:snapshot.answers,integrations:snapshot.integrations};}
   function checklist(){
    $('document-missing').replaceChildren();if(!snapshot)return;
    var built=engine.build(sourceProject(),snapshot.details);built.missing.concat(built.review).forEach(function(text){var li=document.createElement('li');li.textContent=t(text);$('document-missing').append(li);});
@@ -31,7 +31,7 @@
    function cleanDetails(raw){var out={};Object.keys(engine.fields).forEach(function(k){var v=raw[k]===undefined?'':raw[k];if(typeof v!=='string'||v.length>1000)throw new Error('Invalid facts');out[k]=v;});return out;}
    var clean={details:cleanDetails(value.details),documents:{},snapshot:null};
    Object.keys(value.documents).forEach(function(k){if(!Object.hasOwn(engine.titles,k)||typeof value.documents[k]!=='string'||value.documents[k].length>20000)throw new Error('Invalid document');clean.documents[k]=value.documents[k];});
-   if(value.snapshot){var s=value.snapshot;if(s.market!=='il'||!s.answers||!s.details)throw new Error('Invalid snapshot');clean.snapshot={market:'il'};['business','website','email','privacy'].forEach(function(k){if(typeof s[k]!=='string'||s[k].length>2000)throw new Error('Invalid identity');clean.snapshot[k]=s[k];});clean.snapshot.answers={};['sales','accounts','forms','tracking','sensitive'].forEach(function(k){if(!['yes','no','unknown'].includes(s.answers[k]))throw new Error('Invalid answer');clean.snapshot.answers[k]=s.answers[k];});clean.snapshot.details=cleanDetails(s.details);}
+   if(value.snapshot){var s=value.snapshot;if(s.market!=='il'||!s.answers||!s.details)throw new Error('Invalid snapshot');clean.snapshot={market:'il'};['business','website','email','privacy'].forEach(function(k){if(typeof s[k]!=='string'||s[k].length>2000)throw new Error('Invalid identity');clean.snapshot[k]=s[k];});clean.snapshot.answers={};['sales','accounts','forms','tracking','sensitive'].forEach(function(k){if(!['yes','no','unknown'].includes(s.answers[k]))throw new Error('Invalid answer');clean.snapshot.answers[k]=s.answers[k];});clean.snapshot.details=cleanDetails(s.details);if(s.integrations!==undefined)clean.snapshot.integrations=ToolkitTags.validate(s.integrations);}
    if(Object.keys(clean.documents).length&&!clean.snapshot)throw new Error('Missing snapshot');return clean;
   }
   function files(forReview){

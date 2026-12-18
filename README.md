@@ -17,6 +17,8 @@ The **banner, browser studio and ZIP exporter have zero third-party runtime depe
 3. **Download:** choose WordPress or a universal website package. Legal drafts and the private review packet are separate downloads.
 4. **Install and verify:** follow the included instructions. Review consent behavior, policy links, accessibility and actual tracking requests on the destination site.
 
+In step 2, **Connect tracking tools** optionally adds GA4, Google Tag Manager, Meta Pixel, Microsoft Clarity or TikTok Pixel to a guided installation. Leave IDs blank to keep them off. Google Consent Mode v2 starts denied. GTM requires both analytics and marketing consent. [Check the permissions and deployment steps](docs/TRACKER-INTEGRATIONS.md) before enabling any provider.
+
 The preview is also the homepage: one link opens a working banner. It has a compact design/language selector, a visible next step, optional detail sections and a mobile layout. The four-step wizard explains the current task, names the next action and provides a direct route back to missing details. “I do not know” is the default platform choice; WordPress is never silently assumed.
 
 The guided interface opens in English and offers Hebrew with RTL. Banner text supports **Hebrew, Arabic, English and Russian**, including RTL. Changing language does not expand legal coverage.
@@ -60,7 +62,7 @@ The universal package contains `cookie-consent.js`, `cookie-consent.css`, `theme
 <script defer src="/web-compliance/install.js"></script>
 ```
 
-Change the paths if you use another directory. The generated installer creates a persistent cookie-preferences button automatically. Replace direct tag loads with [CookieConsent.registerTracker](widgets/cookie-consent/README.md#wiring-your-tags) and stop each integration on abort. Consent changes propagate across tabs that share storage. Existing integrations can still listen for `compliance:consent`. The snippet cannot stop scripts loaded independently, including tags in the head.
+Change the paths if you use another directory. The generated installer creates a persistent cookie-preferences button automatically. Remove direct tag loads. Use [CookieConsent.registerTracker](widgets/cookie-consent/README.md#wiring-your-tags) for tools outside the guided setup and stop each integration on abort. Consent changes propagate across tabs that share storage. Existing integrations can still listen for `compliance:consent`. The snippet cannot stop scripts loaded independently, including tags in the head.
 
 To remove the universal integration, remove the snippet and its four files. For WordPress, deactivate and delete the plugin. This does not remove third-party trackers or visitors' existing consent records.
 

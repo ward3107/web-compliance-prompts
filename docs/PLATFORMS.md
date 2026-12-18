@@ -29,8 +29,9 @@ Load only this entry point from the persistent root layout. It waits for the DOM
 loads styles in order and then the widget before its configured installer. Asset
 URLs resolve relative to the loader's URL, including subdirectory deployments.
 Repeated execution shares a promise and does not add a second preferences button.
-It does not install or control third-party trackers. Keep non-essential tracking
-disabled until the site's consent integration permits it.
+The guided installer loads [optional providers](TRACKER-INTEGRATIONS.md) only
+after the required consent. Remove independently installed copies of those tags.
+Check other tracking tools and route-change events separately.
 
 The bootstrap emits `compliance:installation-ready` only after its scripts and
 preferences button initialize. Failure emits `compliance:installation-error` and
