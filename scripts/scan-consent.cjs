@@ -1,7 +1,9 @@
-// Local QA only. Open one authorized page in a fresh browser, without clicking.
+// Local QA only. Passive by default. --verify opts into two interactive visits.
 'use strict';
 
-const { requestProvider, cookieProvider } = require('../docs/site/scan-report.js');
+const fs = require('node:fs');
+const { requestProvider, cookieProvider, manifest } = require('../docs/site/scan-report.js');
+const { verifyConsent } = require('./verify-consent.cjs');
 
 function targetUrl(value) {
   const url = new URL(value);
@@ -42,20 +44,39 @@ async function scanPage(page, value, observationMs = 3000) {
   }
 }
 
+function parseArgs(args) {
+  const verify = args[0] === '--verify';
+  if (!verify && args.length === 1) return { target: targetUrl(args[0]), verify };
+  if (!verify || !(args.length === 2 || (args.length === 4 && args[2] === '--manifest'))) throw new Error('Usage');
+  const target = targetUrl(args[1]);
+  let expected = null;
+  if (args.length === 4) {
+    const stat = fs.statSync(args[3]);
+    if (!stat.isFile() || stat.size > 65536) throw new Error('Invalid manifest');
+    expected = manifest(JSON.parse(fs.readFileSync(args[3], 'utf8')));
+  }
+  return { target, verify, expected };
+}
+
 async function main(args) {
-  let target;
+  let settings;
   try {
-    if (args.length !== 1) throw new Error();
-    target = targetUrl(args[0]);
+    settings = parseArgs(args);
   } catch {
-    console.error('Usage: node scripts/scan-consent.cjs https://your-authorized-site.example/ (no credentials)');
+    console.error('Usage: node scripts/scan-consent.cjs [--verify] https://authorized.example/ [--manifest PLATFORM.json]\n' +
+      'Use HTTP(S) without credentials. --verify makes real consent choices. A manifest requires --verify and a guided installation file.');
     return 2;
   }
   const { chromium } = require('playwright');
   const browser = await chromium.launch();
   try {
+    if (settings.verify) {
+      const report = await verifyConsent(browser, settings.target, { expected: settings.expected });
+      console.log(JSON.stringify(report, null, 2));
+      return report.stopped ? 2 : report.result === 'review_required' ? 1 : 0;
+    }
     const page = await browser.newPage({ acceptDownloads: false });
-    const report = await scanPage(page, target);
+    const report = await scanPage(page, settings.target);
     console.log(JSON.stringify(report, null, 2));
     return report.matches.length ? 1 : 0;
   } finally {
@@ -70,4 +91,4 @@ if (require.main === module) {
     process.exitCode = 2;
   });
 }
-module.exports = { scanPage, targetUrl, requestProvider, cookieProvider };
+module.exports = { scanPage, targetUrl, requestProvider, cookieProvider, parseArgs };

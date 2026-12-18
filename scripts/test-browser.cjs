@@ -23,6 +23,12 @@ const assets = {
 };
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/empty-installation') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    const code = require('../docs/site/install-kit.js').script({ language: 'en', brandColor: '#117733', privacyPolicyUrl: '/privacy' });
+    res.end('<!doctype html><body><script src="/cookie-consent.js"></script><script>' + code + '</script></body>');
+    return;
+  }
   if (pathname === '/analytics.js' || pathname === '/marketing.js') {
     res.writeHead(200, { 'Content-Type': 'text/javascript' });
     res.end(`export function start(signal) {
@@ -65,6 +71,7 @@ async function main() {
           } finally { await context.close(); }
         }
         await require('./test-integrations.cjs')(scenario, base);
+        await require('./test-verification.cjs')(scenario, browser, base);
         if (name === 'chromium') {
           await scenario('desktop scanner validates addresses and isolates visitor pages', async () => {
             const studio = await openStudio(browser);
@@ -93,7 +100,36 @@ async function main() {
               const saved = await studio.evaluate(() => window.savedReport);
               assert.equal(JSON.parse(saved).widgetVisible, true);
               assert.doesNotMatch(saved, /private|127\.0\.0\.1/);
+              await studio.locator('#target').fill(base + '/empty-installation?value=private');
+              assert.equal(await studio.locator('#verify').isChecked(), false);
+              await studio.locator('#verify').check();
+              const attach = data => studio.locator('#manifest').setInputFiles({ name: 'PLATFORM.json',
+                mimeType: 'application/json', buffer: Buffer.from(JSON.stringify(data)) });
+              await attach({configured_trackers:['bad']});
+              await studio.locator('#run').click();
+              await studio.locator('#status[data-error=true]').waitFor();
+              await attach({format:'web-compliance-platform-route',version:1,delivery:'files',configured_trackers:['meta'],private:'secret'});
+              await studio.locator('#run').click();
+              await studio.locator('#report[data-mode=local]').waitFor({timeout:45000});
+              assert.equal(await studio.locator('.stage').count(), 6);
+              assert.match(await studio.locator('.issues').textContent(), /Loader not seen.*Meta Pixel/);
+              await studio.locator('[data-ui-language=he]').click();
+              assert.match(await studio.locator('#flow').innerText(), /לאחר ביטול הסכמה/);
+              await studio.setViewportSize({width:1280,height:900});
+              await studio.evaluate(axe);
+              const audit = await studio.evaluate(() => axe.run(document, {runOnly:{type:'tag',values:['wcag2a','wcag2aa','wcag21aa','wcag22aa']}}));
+              assert.deepEqual(audit.violations.map(v => [v.id,v.nodes.map(n => n.failureSummary)]), []);
+              await studio.screenshot({path:path.join(out,'verification-desktop.png'),fullPage:true});
+              await studio.setViewportSize({width:340,height:740});
+              assert.ok(await studio.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+              await studio.screenshot({path:path.join(out,'verification-mobile.png'),fullPage:true});
+              await studio.locator('#save').click();
+              await studio.waitForFunction(() => JSON.parse(window.savedReport).schema === 2);
+              const full = await studio.evaluate(() => window.savedReport);
+              assert.deepEqual(JSON.parse(full).steps[3].issues, ['missing/meta']);
+              assert.doesNotMatch(full, /private|secret|127\.0\.0\.1/);
               await studio.locator('#target').fill(base + '/missing');
+              assert.equal(await studio.locator('#verify').isChecked(), false);
               assert.equal(await studio.locator('#findings').isVisible(), false);
               await studio.locator('#run').click();
               await studio.locator('#status[data-error=true]').waitFor();

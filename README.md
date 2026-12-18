@@ -86,7 +86,7 @@ To remove the universal integration, remove the snippet and its four files. For 
 | Legal-review packet | Locally generated project facts, open questions, sources and draft documents; never sent automatically |
 | Other templates | Implementation prompts, **not automatically installed features** |
 | WordPress adapter | Banner, persistent preferences button and administrator settings; no automatic policy-page publishing |
-| Local scanner and report viewer | Enter a URL on the desktop, check one authorized page before consent and open aggregate JSON reports in the online or offline studio |
+| Local scanner and report viewer | Enter a URL on the desktop, check an authorized page before and after consent changes and open aggregate JSON reports in the online or offline studio |
 | Automatic blocking of independent plugins, billing, monitoring, lawyer booking | **Not implemented** |
 | Legal approval or accessibility certification | **Not provided** |
 
@@ -154,9 +154,9 @@ python scripts/generate.py --profile project-profile.json --artifact cookie-bann
 
 Start from the [synthetic example profiles](examples/profiles/). Missing facts or unsupported markets fail explicitly; `--allow-missing` produces a marked incomplete draft. `--date YYYY-MM-DD` makes generation reproducible. The manifest records source hashes, scope, conflicts and pending review. It is not a legal sign-off.
 
-### Check a page before consent
+### Verify the banner and tracking
 
-Select **Check tracking before consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
+Select **Check tracking and consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
 
 Use a trusted site you own or have permission to test. Run these commands in the extracted scanner directory or the source checkout with Node.js 22+ installed.
 
@@ -166,9 +166,16 @@ npx playwright install chromium
 npm run scan:studio
 ~~~
 
-For command-line use, replace the last command with `npm run --silent scan:consent -- https://example.org/ > report.json`, substituting the authorized URL. Both modes open a fresh Chromium session, execute page scripts and observe network requests through three seconds after DOMContentLoaded. Neither clicks the banner. The site and embedded services receive normal visits. Keep sensitive URLs out of command history. Never expose the CLI as a service accepting untrusted URLs.
+The default check makes no clicks. Choose **Test consent changes** to check rejection in one visit, then acceptance, withdrawal and reload in another. This can send real events. Use a test page and test accounts. The optional `PLATFORM.json` from your guided installation lets you compare loader types, including GA4 and GTM separately.
 
-The JSON report gives the visibility of this widget, origin changes, total cookies and counts by recognized provider. It omits raw URLs and cookie names and values. Exit code 1 means signatures to review, 0 means no recognized signatures observed and 2 means the scan was incomplete. Requests include attempts that may have failed. A tag loader can be benign. Delayed, proxied, server-side and unknown trackers can escape detection. Verify rejection, withdrawal, real tags and GPC separately. The studio never scans a questionnaire URL.
+For CLI use, substitute the authorized URL and omit the manifest argument if you have no package.
+
+~~~sh
+npm run --silent scan:consent -- https://example.org/ > report.json
+npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
+~~~
+
+The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity, account delivery, granular choices and GPC separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
 
 ### Development and verification
 

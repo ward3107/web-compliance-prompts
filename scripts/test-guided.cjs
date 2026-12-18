@@ -105,6 +105,9 @@ async function main(){
    await page.frameLocator('#guided-preview').locator('[data-cc=accept]').click();
    await page.locator('#next').click();
    assert.match(await page.locator('#summary').innerText(),/GTM-ABCD123/);
+   const scanLink=page.locator('#verify-install a');
+   assert.ok(await scanLink.isVisible());
+   assert.equal(await scanLink.getAttribute('href'),'scan.html?ui=he');
    const configured=await download(page,'download-install','with-trackers-'+name+'.zip');
    execFileSync('python',['-c',[
     'import sys,json,zipfile',

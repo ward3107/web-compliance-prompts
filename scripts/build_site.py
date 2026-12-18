@@ -166,7 +166,8 @@ def build(output):
     mcp_files['START-HERE.md'] = files['mcp/README.md']
     scanner_files = {name: files[name] for name in (
         'LICENSE', 'package-lock.json', 'scripts/scan-consent.cjs', 'scripts/scan-studio.cjs',
-        'docs/site/scan-report.js', 'docs/site/scan.js', 'docs/site/scan.html',
+        'scripts/verify-consent.cjs',
+        'docs/site/scan-report.js', 'docs/site/scan-flow.js', 'docs/site/scan.js', 'docs/site/scan.html',
         'docs/site/scan.css', 'docs/site/ui-language.js')}
     package = json.loads(files['package.json'])
     package['scripts'] = {key: value for key, value in package['scripts'].items() if key.startswith('scan:')}
