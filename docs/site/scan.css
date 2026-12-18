@@ -131,8 +131,20 @@ li + li { margin-top: 8px }
   h1 { font-size: 24pt }
   tr, li, .tally { break-inside: avoid }
   h2, h3, caption, tr:has(.group-title) { break-after: avoid }
-  .sheet { font-size: 10pt }
-  .sheet th, .sheet td { padding-block: 5px }
+  .sheet { font-size: 10pt; line-height: 1.35 }
+  .sheet-head { margin-bottom: 10px; padding-bottom: 6px }
+  .sheet h2 { font-size: 16pt }
+  .sheet p:not(.limits) { margin-top: 6px }
+  .sheet caption, .sheet h3 { margin: 12px 0 4px; font-size: 12pt }
+  .sheet .tally { margin-block: 10px }
+  .sheet .tally > div { padding: 6px 10px }
+  .sheet th, .sheet td { padding-block: 4px }
+  .sheet th bdi { display: block }
+  .sheet .finding-kind, .sheet .change { display: inline; font-size: 9pt }
+  .sheet .change { margin-inline-start: 8px }
+  .sheet li + li { margin-top: 4px }
+  .sheet .limits, .sheet .note { font-size: 9pt; break-inside: avoid }
+  .sheet .limits { margin-top: 12px; padding-top: 8px }
 }
 
 .interactive { background: #f7f5ff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }

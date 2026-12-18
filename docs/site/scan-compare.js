@@ -5,6 +5,7 @@
   const { pick } = ToolkitUI;
   const { stepName, hints, fixes } = ScanFlow;
   const sides = ['before', 'after'];
+  const findingStatus = { added: 'חדש', ongoing: 'עדיין נצפה', absent: 'כבר לא נצפה' };
   const labels = {
     first: ['First visit', 'ביקור ראשון'],
     verify: ['Consent changes', 'שינויי הסכמה'],
@@ -113,7 +114,7 @@
           add(header, 'bdi', subject);
           const hint = diff.mode === 'first' && kind === 'cookies' ? pick('Matched cookies', 'עוגיות שזוהו') : pick(...hints[kind]);
           add(header, 'span', hint, 'finding-kind');
-          add(header, 'span', pick(...labels[status]), 'change ' + status);
+          add(header, 'span', pick(labels[status][0], findingStatus[status]), 'change ' + status);
           for (const side of sides) {
             const value = finding[side];
             row.insertCell().textContent = typeof value === 'boolean' ?
@@ -184,7 +185,14 @@
     small,.finding-kind,.change{display:block;font-size:.9em}.finding-kind{font-weight:400}.limits,.note{font-size:.9em;color:#535574}
     .limits{margin-top:1.5em;border-top:1px solid #d8d2eb;padding-top:1em}li{margin:.4em 0}ul{padding-inline-start:1.25em}
     @media(max-width:460px){body{font-size:14px}.tally div{flex-basis:22%;padding:6px}}
-    @media print{body{font-size:10pt;padding:0}tr,li,.tally{break-inside:avoid}h1,h2,caption,tr:has(.group-title){break-after:avoid}}
+    @media print{
+      body{font-size:10pt;line-height:1.35;padding:0}tr,li,.tally,.limits,.note{break-inside:avoid}
+      h1,h2,caption,tr:has(.group-title){break-after:avoid}h1{font-size:16pt;margin:10px 0 4px}
+      h2,caption{margin:12px 0 4px;font-size:12pt}.sheet-head{padding-bottom:6px}
+      .tally{margin-block:10px}.tally div{padding:6px 10px}ul{margin:0}
+      th,td{padding-block:4px}th bdi{display:block}.finding-kind,.change{display:inline}.change{margin-inline-start:8px}
+      .limits{margin-top:12px;padding-top:8px}
+    }
   `;
 
   function setup(readReport, saveFile) {
