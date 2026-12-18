@@ -160,12 +160,23 @@ async function verifyConsent(browser, target, options = {}) {
         });
       });
       const record = recorder(context);
-      let moved = false, navigating = false, atCheckout = false;
+      let moved = false, navigating = false;
       if (checkout) {
-        // The checkout is observation only. Never interact with its forms.
+        // Keep the guard active across navigations. A departing checkout can
+        // still send beacons after the next page has started loading.
         await context.route('**/*', route => {
-          if (atCheckout && !['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.abort();
+          if (!['GET', 'HEAD', 'OPTIONS'].includes(route.request().method())) return route.abort();
           return route.fallback();
+        });
+        // During teardown the browser can outlive Playwright's request route.
+        // Stop beacons and keepalive fetches before pagehide handlers run.
+        await context.addInitScript(() => {
+          window.addEventListener('pagehide', () => {
+            const policy = document.createElement('meta');
+            policy.httpEquiv = 'Content-Security-Policy';
+            policy.content = "connect-src 'none'; form-action 'none'";
+            document.head?.append(policy);
+          }, { capture: true });
         });
       }
       page.on('framenavigated', frame => {
@@ -225,8 +236,7 @@ async function verifyConsent(browser, target, options = {}) {
       for (const step of group) {
         const { phase, page: index } = step;
         const initial = phase.startsWith('before_');
-        atCheckout = index === 'checkout';
-        const destination = atCheckout ? targets.at(-1) : index ? targets[index - 1] : url;
+        const destination = index === 'checkout' ? targets.at(-1) : index ? targets[index - 1] : url;
         const navigate = initial || Boolean(index) || phase === 'reloaded' || phase === 'return_accepted';
         if (options.onProgress) await options.onProgress(steps.length + 1, order.length);
         record.start(phase, navigate);

@@ -5,6 +5,7 @@ const fs = require('node:fs');
 const http = require('node:http');
 const path = require('node:path');
 const { scanPage } = require('./scan-consent.cjs');
+const { verifyConsent } = require('./verify-consent.cjs');
 const { openStudio } = require('./scan-studio.cjs');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const root = path.resolve(__dirname, '..');
@@ -21,12 +22,25 @@ const assets = {
   '/site/cookie-consent.js': ['widgets/cookie-consent/cookie-consent.js', 'text/javascript'],
   '/site/cookie-consent.css': ['widgets/cookie-consent/cookie-consent.css', 'text/css'],
 };
+const checkoutWrites = [];
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
-  if (pathname === '/empty-installation') {
+  if (pathname.startsWith('/checkout-write/')) {
+    checkoutWrites.push(pathname);
+    res.writeHead(204).end();
+    return;
+  }
+  if (pathname === '/empty-installation' || pathname === '/test-checkout') {
     res.writeHead(200, { 'Content-Type': 'text/html' });
     const code = require('../docs/site/install-kit.js').script({ language: 'en', brandColor: '#117733', privacyPolicyUrl: '/privacy' });
-    res.end('<!doctype html><body><script src="/cookie-consent.js"></script><script>' + code + '</script></body>');
+    const writes = pathname === '/test-checkout' ? `
+      navigator.sendBeacon('/checkout-write/initial', 'test');
+      addEventListener('beforeunload', () => navigator.sendBeacon('/checkout-write/leave', 'test'));
+      addEventListener('pagehide', () => {
+        navigator.sendBeacon('/checkout-write/beacon', 'test');
+        fetch('/checkout-write/late', { method: 'POST', keepalive: true, body: 'test' }).catch(() => {});
+      });` : '';
+    res.end('<!doctype html><body><script src="/cookie-consent.js"></script><script>' + code + '</script><script>' + writes + '</script></body>');
     return;
   }
   if (pathname === '/analytics.js' || pathname === '/marketing.js') {
@@ -72,6 +86,15 @@ async function main() {
         }
         await require('./test-integrations.cjs')(scenario, base);
         await require('./test-verification.cjs')(scenario, browser, base);
+        await scenario('checkout writes stay blocked during navigation and browser teardown', async () => {
+          // Check the real server. Browser shutdown can bypass request interceptors.
+          const report = await verifyConsent(browser, base + '/empty-installation', {
+            advanced: true, checkout: '/test-checkout', observationMs: 150
+          });
+          assert.equal(report.stopped, null);
+          assert.equal(report.steps.filter(s => s.page === 'checkout').length, 6);
+          assert.deepEqual(checkoutWrites, []);
+        });
         if (name === 'chromium') {
           await scenario('desktop scanner validates addresses and isolates visitor pages', async () => {
             const studio = await openStudio(browser);

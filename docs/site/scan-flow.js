@@ -77,8 +77,8 @@
       node(summary, 'strong', pick('Advanced checks', 'בדיקה מתקדמת'));
       node(summary, 'p', pick(steps.length + ' of ' + order.length + ' steps observed · ' + flagged + ' to review',
         'נצפו ' + steps.length + ' מתוך ' + order.length + ' שלבים · ' + flagged + ' לבדיקה'));
-      if (report.checkout) node(summary, 'p', pick('Checkout was observed without form interaction. Write requests were blocked.',
-        'עמוד התשלום נבדק ללא מילוי טפסים. בקשות כתיבה נחסמו.'));
+      if (report.checkout) node(summary, 'p', pick('Checkout mode blocked write requests across all pages. This can affect loading and analytics.',
+        'במצב בדיקת תשלום נחסמו בקשות כתיבה בכל העמודים. הדבר עלול להשפיע על הטעינה והמדידה.'));
     }
     if (stopped) node(container, 'p', pick(...reasons[stopped]), 'warning');
     if (expected !== null) {

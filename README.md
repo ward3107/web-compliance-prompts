@@ -178,7 +178,7 @@ npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFO
 npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --checkout /checkout > advanced.json
 ~~~
 
-**Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Checkout observation blocks write requests and does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
+**Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Adding checkout blocks write requests throughout the scan. The scanner does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
 
 The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity and account delivery separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
 

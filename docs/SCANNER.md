@@ -39,7 +39,7 @@ Enable **Test consent changes** and **Advanced checks**. Use the primary page fo
 
 Optionally enter up to three additional paths such as `/shop` and `/cart`, one per line, plus a dedicated test checkout. Each must be a different page on the same origin. Omit queries, fragments and personal details. The scanner visits them in order after each saved choice to check whether it carries over. It returns to the primary page to withdraw consent. The report uses page numbers in input order and a checkout label. Keep your own record of the paths.
 
-Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. It blocks methods other than GET, HEAD and OPTIONS during checkout observation and disables service workers for runs with a checkout. This can affect page behavior and block analytics requests. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
+Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. When you include checkout, the scanner allows only GET, HEAD and OPTIONS and disables service workers on every page in the scan. It also restricts outgoing connections when pages close. These controls can affect rendering and analytics. To compare ordinary tracking behavior, repeat the scan without checkout. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
 
 ### Interpret the report
 
@@ -86,7 +86,7 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 
 אפשר להוסיף עד שלושה נתיבים נפרדים באותו אתר, למשל `/shop` ו־`/cart`, ועמוד תשלום לניסוי. הזינו נתיב אחד בשורה ללא פרמטרים או מידע אישי. לאחר כל בחירה הסורק עובר בין העמודים ובודק שההסכמה נשמרה. הדוח מציג מספרי עמודים לפי סדר ההזנה ותווית לעמוד התשלום. רשמו את הנתיבים בנפרד.
 
-השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בעמוד התשלום מותרות רק בקשות GET, HEAD ו־OPTIONS. בדיקה שכוללת תשלום משביתה גם את שירותי הרקע של האתר. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
+השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בדיקה שכוללת עמוד תשלום מאפשרת רק בקשות GET, HEAD ו־OPTIONS ומשביתה את שירותי הרקע של האתר בכל עמודי הבדיקה. הסורק מגביל גם חיבורים יוצאים בסגירת העמודים. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. להשוואה, חזרו על הבדיקה בלי עמוד התשלום. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
 
 ### קריאת התוצאות
 
