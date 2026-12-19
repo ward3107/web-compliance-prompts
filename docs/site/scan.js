@@ -8,6 +8,37 @@
   let busy = false;
   let message = '';
   const comparison = ScanCompare.setup(readReport, saveFile);
+  let view = 'single';
+  const fragments = { single: '', client: '#client', pair: '#compare' };
+
+  function show(next) {
+    view = next;
+    $('single-view').hidden = $('single-intro').hidden = view !== 'single';
+    $('compare-view').hidden = $('compare-intro').hidden = view !== 'pair';
+    $('insights').hidden = view !== 'client';
+    for (const name of Object.keys(fragments)) {
+      $('view-' + name).setAttribute('aria-pressed', String(name === view));
+    }
+    if (view === 'pair') comparison.render();
+    if (view === 'client') renderClient();
+    // Only the view name goes in the URL. Some file: viewers block replaceState.
+    const url = new URL(location.href);
+    url.hash = fragments[view];
+    try { history.replaceState(null, '', url.href); } catch {}
+  }
+
+  function renderClient() {
+    ScanClient.render(report || ScanFlow.example(), report ? mode : 'sample');
+  }
+
+  function showFromUrl() {
+    const name = Object.keys(fragments).find(key => fragments[key] === location.hash) || 'single';
+    show($('view-' + name).disabled ? view : name);
+  }
+
+  for (const name of Object.keys(fragments)) {
+    $('view-' + name).addEventListener('click', () => show(name));
+  }
   const messages = {
     invalid: ['Enter an HTTP or HTTPS address without credentials.', 'הזינו כתובת HTTP או HTTPS ללא פרטי התחברות.'],
     running: ['Checking the page in a fresh browser…', 'העמוד נבדק בדפדפן נקי…'],
@@ -112,6 +143,7 @@
   }
 
   function display(data, source, previous = null) {
+    ScanClient.reset();
     comparison.reset(data, previous);
     report = data;
     mode = source;
@@ -122,7 +154,7 @@
 
   function setBusy(value) {
     busy = value;
-    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest', 'view-pair']) $(id).disabled = value;
+    for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest', 'view-pair', 'view-client']) $(id).disabled = value;
     if (!value) $('progress').hidden = true;
     $('report').setAttribute('aria-busy', String(value));
   }
@@ -213,28 +245,45 @@
   }
 
   $('open').addEventListener('click', () => $('file').click());
+  $('insight-open').addEventListener('click', () => $('file').click());
   $('file').addEventListener('change', async () => {
     const file = $('file').files[0];
     if (!file || busy) return;
+    const toClient = view === 'client';
+    if (toClient) show('single');
     $('target').value = $('file').value = '';
     clearOptions();
     setBusy(true);
     try {
       display(await readReport(file), 'imported');
-      $('report').focus();
+      if (toClient) show('client');
+      $(toClient ? 'insight-title' : 'report').focus();
     } catch {
       status('badFile');
+      $('open').focus();
     } finally {
       setBusy(false);
     }
   });
-  $('reset').addEventListener('click', () => {
+  function clearScan() {
+    show('single');
     $('target').value = $('file').value = '';
     clearOptions();
     $(desktop ? 'target' : 'open').focus();
-  });
+  }
+  $('reset').addEventListener('click', clearScan);
+  $('insight-clear').addEventListener('click', clearScan);
   $('print').addEventListener('click', () => window.print());
-  $('compare-current').addEventListener('click', () => comparison.open(report));
+  $('client-current').addEventListener('click', () => {
+    show('client');
+    $('insight-title').focus();
+  });
+  function compareCurrent() {
+    show('pair');
+    comparison.open(report);
+  }
+  $('compare-current').addEventListener('click', compareCurrent);
+  $('insight-compare').addEventListener('click', compareCurrent);
   $('save').addEventListener('click', async () => {
     if (!report || mode === 'sample') return;
     const data = new Blob([JSON.stringify(report, null, 2) + '\n'], { type: 'application/json' });
@@ -262,6 +311,12 @@
       if (error.name !== 'AbortError') notify('saveError');
     }
   }
-  window.addEventListener('toolkit:language', () => { render(); status(message); });
+  window.addEventListener('toolkit:language', () => {
+    render();
+    if (view === 'client') renderClient();
+    status(message);
+  });
   render();
+  window.addEventListener('hashchange', showFromUrl);
+  showFromUrl();
 })();

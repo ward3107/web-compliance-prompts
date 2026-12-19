@@ -21,10 +21,6 @@
   window.addEventListener('toolkit:choice',function(event){choice=event.detail;status();});
   window.addEventListener('toolkit:language',function(){controls();status();});document.addEventListener('visibilitychange',schedule);reduced.addEventListener('change',function(){reducedOverride=false;schedule();});
   if('IntersectionObserver' in window)new IntersectionObserver(function(entries){visible=entries[0].isIntersecting;schedule();},{threshold:0}).observe(root);
-  // Pointer depth only uses the outer stage; banner buttons stay native and stable.
-  var pointerFine=matchMedia('(hover: hover) and (pointer: fine)'),pending=0;
-  root.addEventListener('pointermove',function(event){if(reduced.matches||!pointerFine.matches||innerWidth<1100)return;var rect=root.getBoundingClientRect(),x=(event.clientX-rect.left)/rect.width-.5,y=(event.clientY-rect.top)/rect.height-.5;if(pending)cancelAnimationFrame(pending);pending=requestAnimationFrame(function(){root.style.setProperty('--tilt-x',(-y*2.5).toFixed(2)+'deg');root.style.setProperty('--tilt-y',(x*3).toFixed(2)+'deg');pending=0;});},{passive:true});
-  root.addEventListener('pointerleave',function(){root.style.setProperty('--tilt-x','0deg');root.style.setProperty('--tilt-y','0deg');});
   paint(api.state());status();schedule();
 })();
 /* Scroll chapters follow native scrolling. On phones they become direct controls. */

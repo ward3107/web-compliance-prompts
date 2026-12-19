@@ -173,17 +173,17 @@
 
   // The downloadable HTML works without the studio stylesheet or any scripts.
   const printStyle = `
-    body{font:16px/1.5 system-ui,sans-serif;color:#1d2143;margin:auto;padding:4%;max-width:800px;overflow-wrap:anywhere}
+    body{font:16px/1.5 system-ui,sans-serif;color:#102e35;margin:auto;padding:4%;max-width:800px;overflow-wrap:anywhere}
     h1,h2,caption{line-height:1.2;text-wrap:balance}h1{font-size:1.7rem;margin-bottom:.4em}h2,caption{font-size:1.2rem}
     p{margin:.5em 0}.sheet-head,.tally{display:flex;flex-wrap:wrap;gap:8px;justify-content:space-between}
-    .sheet-head{border-bottom:2px solid #4934d9;color:#4934d9;padding-bottom:12px}.project{font-size:1.2em;font-weight:bold}
+    .sheet-head{border-bottom:2px solid #006952;color:#006952;padding-bottom:12px}.project{font-size:1.2em;font-weight:bold}
     .tally div{flex:1 1 90px;border:1px solid;border-radius:10px;padding:10px}dd{font-size:1.5em;font-weight:bold;margin:0}
     .added{color:#923705}.ongoing{color:#614210}.absent{color:#0b6051}
     table{border-collapse:collapse;width:100%;table-layout:fixed;font-variant-numeric:tabular-nums}
-    caption{text-align:start;font-weight:bold;margin:1.4em 0 .5em}th,td{text-align:end;padding:8px 3px;border-bottom:1px solid #d8d2eb}
-    th:first-child{text-align:start;width:48%}.group-title{text-align:start;background:#f1eeff}
-    small,.finding-kind,.change{display:block;font-size:.9em}.finding-kind{font-weight:400}.limits,.note{font-size:.9em;color:#535574}
-    .limits{margin-top:1.5em;border-top:1px solid #d8d2eb;padding-top:1em}li{margin:.4em 0}ul{padding-inline-start:1.25em}
+    caption{text-align:start;font-weight:bold;margin:1.4em 0 .5em}th,td{text-align:end;padding:8px 3px;border-bottom:1px solid #d4e1dc}
+    th:first-child{text-align:start;width:48%}.group-title{text-align:start;background:#e5f6ee}
+    small,.finding-kind,.change{display:block;font-size:.9em}.finding-kind{font-weight:400}.limits,.note{font-size:.9em;color:#495f65}
+    .limits{margin-top:1.5em;border-top:1px solid #d4e1dc;padding-top:1em}li{margin:.4em 0}ul{padding-inline-start:1.25em}
     @media(max-width:460px){body{font-size:14px}.tally div{flex-basis:22%;padding:6px}}
     @media print{
       body{font-size:10pt;line-height:1.35;padding:0}tr,li,.tally,.limits,.note{break-inside:avoid}
@@ -231,9 +231,10 @@
       const reading = message === 'reading';
       confirm.disabled = reading;
       for (const input of $('client-details').querySelectorAll('input')) input.disabled = reading;
-      for (const id of ['choose-before', 'choose-after', 'make-report', 'clear-pair', 'view-single']) {
+      for (const id of ['choose-before', 'choose-after', 'make-report', 'clear-pair']) {
         $(id).disabled = reading;
       }
+      if (!$('compare-view').hidden) $('view-single').disabled = $('view-client').disabled = reading;
       $('swap').disabled = reading || (!pair.before && !pair.after);
       $('client-exports').hidden = !diff;
       paper.replaceChildren();
@@ -262,15 +263,6 @@
       invalidate();
     }
 
-    function show(comparing) {
-      $('single-view').hidden = $('single-intro').hidden = comparing;
-      $('compare-view').hidden = $('compare-intro').hidden = !comparing;
-      $('view-single').setAttribute('aria-pressed', String(!comparing));
-      $('view-pair').setAttribute('aria-pressed', String(comparing));
-      if (comparing) render();
-    }
-    $('view-single').addEventListener('click', () => show(false));
-    $('view-pair').addEventListener('click', () => show(true));
     $('clear-pair').addEventListener('click', () => {
       reset();
       $('choose-before').focus();
@@ -332,10 +324,9 @@
     });
     window.addEventListener('toolkit:language', render);
     return {
-      reset,
+      reset, render,
       open(data) {
         if (pair.after?.data !== data) reset(data);
-        show(true);
         (pair.before ? confirm : $('choose-before')).focus();
       }
     };

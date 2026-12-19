@@ -36,7 +36,12 @@ async function test() {
       await page.locator('[data-ui-language=he]').click();
       assert.match(await page.locator('#flow').innerText(), /תשלום · אישור הכול עם GPC/);
       assert.doesNotMatch(await page.locator('#report').innerText(), /127\.0\.0\.1|test-checkout/);
-      await page.locator('#compare-current').click();
+      await page.locator('#client-current').click();
+      assert.equal(await page.locator('#insight-source').innerText(), 'סריקה מקומית');
+      assert.equal(await page.locator('#insight-steps .step').count(), 25);
+      assert.equal(await page.locator('#insight-bars .column').count(), 6);
+      assert.doesNotMatch(await page.locator('#insights').textContent(), /127\.0\.0\.1|test-checkout/);
+      await page.locator('#insight-compare').click();
       const before = await page.evaluate(() => ScanReport.flowReport({ schema: 3, phase: 'consent_flow',
         pages: 1, checkout: true, expected: null, stopped: null, observationMs: 3000,
         steps: ScanReport.plan(1, true).map((s, i) => ({ ...s, loaders: [], totalCookies: 0, widgetVisible: false,

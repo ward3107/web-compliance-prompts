@@ -271,5 +271,5 @@
   }
 
   return { requestProvider, cookieProvider, validate, manifest, tools, phases, toolList, flowReport,
-    destinations, plan, restricted, activity, compare };
+    destinations, plan, restricted, activity, evidence, compare };
 });

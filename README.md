@@ -156,7 +156,9 @@ Start from the [synthetic example profiles](examples/profiles/). Missing facts o
 
 ### Verify the banner and tracking
 
-Select **Check tracking and consent** in the studio's installation section to try an example, open an existing JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
+Choose **Check a site** on the studio homepage to open a saved JSON report or download the [desktop scanner](docs/SCANNER.md). Both the public and offline viewers read reports on your device. Only the desktop scanner and CLI visit the page under review.
+
+Choose **Preview a client report** to see a labeled example. After a scan, **Client report** shows the requests at each step, provider details and a checklist based on the findings. Add an optional project name and choose **Print / PDF** to share the results in English or Hebrew. The name and checklist stay in the current tab and are excluded from the saved JSON.
 
 Use a trusted site you own or have permission to test. For a portable build, extract the complete Windows x64, macOS Apple Silicon or Intel, or Linux x64 ZIP and open **Open Scanner**. It uses installed Chrome or Edge, with Chromium also supported on Linux. The builds include a runtime and are unsigned. See the [scanner guide](docs/SCANNER.md) for installation details.
 

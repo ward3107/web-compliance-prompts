@@ -52,10 +52,38 @@ test('report imports reject malformed data, unknown providers, duplicate rows an
 });
 
 const { parseArgs } = require('../scripts/scan-consent.cjs');
-const { loader } = require('../scripts/verify-consent.cjs');
+const { loader, verifyConsent } = require('../scripts/verify-consent.cjs');
 const { manifest, phases, flowReport } = require('../docs/site/scan-report.js');
 const fs = require('node:fs');
 const path = require('node:path');
+
+test('a redirect during observation discards the interrupted step and preserves the stop reason', async () => {
+  const start = 'https://example.org/';
+  async function scan(redirect, fail) {
+    let url = start;
+    const page = {
+      setDefaultTimeout() {}, addInitScript() {}, on() {}, waitForTimeout() {},
+      url: () => url, goto: async () => ({ ok: () => true }),
+      locator: () => ({
+        evaluateAll() {
+          if (redirect) url = 'https://other.invalid/';
+          if (fail) throw new Error('Observation interrupted');
+          return [];
+        },
+        first: () => ({ isVisible: () => false })
+      }),
+      evaluate: () => []
+    };
+    const context = { on() {}, close() {}, cookies: () => [], newPage: () => page };
+    return verifyConsent({ newContext: () => context }, start);
+  }
+  for (const fail of [true, false]) {
+    const result = await scan(true, fail);
+    assert.equal(result.stopped, 'origin_changed');
+    assert.deepEqual(result.steps, []);
+  }
+  assert.equal((await scan(false, true)).stopped, 'action_failed');
+});
 
 test('interactive actions and comparisons require explicit opt-in and a guided manifest', t => {
   const folder = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'wct-manifest-'));

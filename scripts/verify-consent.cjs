@@ -244,8 +244,10 @@ async function verifyConsent(browser, target, options = {}) {
         else await choose(phase);
         await page.waitForTimeout(observationMs);
         guard();
-        steps.push({ ...await record.finish(page), ...step });
-        guard();
+        // A redirect can destroy the document while we read it. Recheck the
+        // origin on both success and failure before adding any observations.
+        const observation = await record.finish(page).finally(guard);
+        steps.push({ ...observation, ...step });
         if (gpc && !await page.evaluate(() =>
           navigator.globalPrivacyControl === true && window.CookieConsent?._gpc === true)) throw new Stop('gpc_unconfirmed');
         if (!initial) {

@@ -34,6 +34,8 @@ class DistributionTests(unittest.TestCase):
                 self.assertIn(b'scan.html', studio.read('START-HERE.html'))
                 self.assertIn(name, studio.read('scan.html').decode())
                 self.assertEqual(studio.read('scan-compare.js'), (ROOT / 'docs/site/scan-compare.js').read_bytes())
+                for asset in ['studio-shell.css', 'scan-client.js', 'scan-client.css']:
+                    self.assertEqual(studio.read(asset), (ROOT / 'docs/site' / asset).read_bytes())
             with zipfile.ZipFile(output / name) as scanner:
                 self.assertIsNone(scanner.testzip())
                 self.assertEqual(json.loads(scanner.read('package.json'))['scripts']['scan:studio'],
@@ -41,7 +43,8 @@ class DistributionTests(unittest.TestCase):
                 for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'scripts/verify-consent.cjs', 'docs/site/scan-report.js',
                              'docs/site/scan.html', 'docs/site/ui-language.js', 'docs/site/scan.js', 'docs/site/scan-flow.js',
                              'docs/site/scan-compare.js',
-                             'docs/site/scan.css', 'package-lock.json']:
+                             'docs/site/scan-client.js', 'docs/site/scan-client.css',
+                             'docs/site/studio-shell.css', 'docs/site/scan.css', 'package-lock.json']:
                     self.assertEqual(scanner.read(path), (ROOT / path).read_bytes())
             self.assertIn(hashlib.sha256((output / name).read_bytes()).hexdigest() + '  ' + name,
                           (output / 'SHA256SUMS.txt').read_text())

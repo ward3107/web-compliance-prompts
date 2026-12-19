@@ -123,6 +123,11 @@ async function main() {
               const saved = await studio.evaluate(() => window.savedReport);
               assert.equal(JSON.parse(saved).widgetVisible, true);
               assert.doesNotMatch(saved, /private|127\.0\.0\.1/);
+              await studio.locator('#client-current').click();
+              assert.equal(await studio.locator('#insight-source').innerText(), 'Local scan');
+              assert.match(await studio.locator('#insight-scope').innerText(), /First visit/);
+              assert.doesNotMatch(await studio.locator('#insights').textContent(), /private|127\.0\.0\.1/);
+              await studio.locator('#view-single').click();
               await studio.locator('#run').click();
               await studio.locator('#report[data-mode=local]').waitFor();
               await studio.locator('#compare-current').click();
@@ -287,7 +292,13 @@ async function main() {
           assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('cc_consent_v1')).marketing), false);
         }, { gpc: true });
         await scenario('region change requires a new opt-in choice', async (page, events) => {
-          await page.goto(`${base}/?region=us-ca`);
+          // Wait for both dynamic imports on the opt-out page. Late requests
+          // from that page must not get counted against the next EU visit.
+          await Promise.all([
+            page.waitForRequest('**/analytics-event'),
+            page.waitForRequest('**/marketing-event'),
+            page.goto(`${base}/?region=us-ca`)
+          ]);
           await page.evaluate(() => localStorage.setItem('cc_consent_v1', JSON.stringify({ version: '1.0', region: 'us-ca', expires: Date.now() + 60000, analytics: true, marketing: true })));
           events.length = 0;
           await page.goto(`${base}/?region=eu`);
