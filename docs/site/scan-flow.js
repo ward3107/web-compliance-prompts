@@ -129,8 +129,14 @@
     const steps = phases.map(phase => ({ phase, widgetVisible: phase.startsWith('before_'), totalCookies: 0, matches: [], loaders: [] }));
     steps[1].matches.push({ provider: 'Meta Pixel', requests: 1, cookies: 0, retained: 0 });
     steps[3].matches.push({ provider: 'Google tag / Tag Manager', requests: 1, cookies: 0, retained: 0 });
+    steps[3].matches.push(
+      { provider: 'Google Analytics', requests: 6, cookies: 2, retained: 0 },
+      { provider: 'Microsoft Clarity', requests: 3, cookies: 1, retained: 0 },
+      { provider: 'Meta Pixel', requests: 2, cookies: 1, retained: 0 }
+    );
+    steps[3].totalCookies = 4;
     steps[3].loaders.push({ tool: 'ga4', requests: 1, failures: 0, duplicate: false, error: false });
     return flowReport({ schema: 2, phase: 'consent_flow', observationMs: 3000, expected: ['ga4'], steps, stopped: null });
   }
-  window.ScanFlow = { render, example, stepName, hints, fixes };
+  window.ScanFlow = { render, example, stepName, hints, fixes, reasons };
 })();

@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — studio and client reports
+
+- Start a banner or check an existing installation from the homepage. Preview a client report and carry the selected interface language into the scanner.
+- Review a single scan in English or Hebrew with a request chart, provider details, suggested actions and a printable report. Keep project names and checklist selections out of the scan JSON.
+- Use the client view with the hosted studio, offline ZIP and desktop scanner. Pass the current scan directly into the comparison workflow.
+
 ## Unreleased — before and after scan reports
 
 - Compare two complete first visits, consent checks or advanced scans in the desktop, hosted and offline viewers. Match findings by page, consent step, provider and issue type. Show counts for new, ongoing and no longer observed findings.

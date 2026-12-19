@@ -1,37 +1,25 @@
-:root {
-  --ink: #1d2143;
-  --muted: #535574;
-  --accent: #4934d9;
-  --line: #d8d2eb;
-  --wash: #f1eeff;
-  color: var(--ink);
-  background: #fffaf4;
-  font: 16px/1.55 system-ui, sans-serif;
-}
+:root { background:#f5f8f6 }
 * { box-sizing: border-box }
 [hidden] { display: none !important }
-body { max-width: 1176px; margin: auto; padding: 0 32px 56px }
-header, .brand, .languages, .report-top, .exports { display: flex; align-items: center; gap: 12px }
-header { min-height: 94px; border-bottom: 1px solid var(--line); flex-wrap: wrap; padding: 14px 0 }
-.brand { margin-inline-end: auto; font-size: 1.16rem; letter-spacing: -.04em; font-weight: 780 }
-.brand b { display: grid; place-items: center; width: 40px; height: 40px; background: var(--accent); color: white; border-radius: 12px; font-size: 1.4rem; line-height: 1 }
+.scanner { padding-bottom: 56px }
+.scanner .studio-brand { margin-right: auto }
+:root[dir=rtl] .scanner .studio-brand { margin-right: 0; margin-left: auto }
+.report-top, .exports { display: flex; align-items: center; gap: 12px }
 a { color: var(--accent); font-weight: 650; text-underline-offset: 4px }
-button, .primary, input { font: inherit; min-height: 46px; border: 1px solid #918aad; border-radius: 12px; padding: 10px 16px; color: var(--ink); background: white }
+button, .primary, input { font: inherit; min-height: 46px; border: 1px solid var(--border); border-radius: 12px; padding: 10px 16px; color: var(--ink); background: white }
 button, .primary, summary { font-weight: 680; cursor: pointer }
 button:disabled { cursor: wait; opacity: .65 }
 button:hover, .plain:hover { background: var(--wash) }
 button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
-.languages { padding: 3px; background: #eae6fb; gap: 0; border-radius: 14px; margin-inline-start: 8px }
-.languages button { border: none; font-size: .9rem; padding: 6px 14px; background: transparent; min-height: 40px }
-.languages [aria-pressed=true] { background: white; box-shadow: 0 2px 5px #1d214318 }
-.views { display: inline-flex; max-width: 100%; margin-top: 24px; padding: 4px; border-radius: 16px; background: #eae6fb }
+.views { display: inline-flex; max-width: 100%; margin-top: 24px; padding: 4px; border-radius: 16px; background: #e3ece8 }
 .views button { border: 0; background: transparent; font-size: .94rem; padding-inline: 12px }
+.views button:hover { text-decoration:underline }
 .views [aria-pressed=true] { color: white; background: var(--accent) }
 .intro { margin: 28px 0 30px }
 .eyebrow { text-transform: uppercase; color: var(--accent); font-weight: 800; font-size: .8rem; letter-spacing: .08em }
 h1, h2, h3, p { margin: 0 }
 h1, h2, h3 { line-height: 1.13; text-wrap: balance }
-h1 { margin: 8px 0 14px; font-size: clamp(2.2rem, 5.2vw, 4.1rem); letter-spacing: -.055em }
+h1 { margin: 8px 0 14px; font-size: clamp(2.1rem, 4.5vw, 3.3rem); letter-spacing: -.055em }
 h2 { font-size: 1.42rem; letter-spacing: -.032em }
 :lang(he) :is(.eyebrow, h1, h2) { letter-spacing: normal }
 p { color: var(--muted) }
@@ -40,19 +28,19 @@ p { color: var(--muted) }
 #controls, #report, #compare-controls, #client-view { padding: clamp(20px, 3vw, 34px); border-radius: 24px; border: 1px solid var(--line); background: white; min-width: 0 }
 #controls p, #compare-controls p, #empty p { margin-top: 12px }
 .small, .limits, summary, #duration { font-size: .91rem }
-.primary { background: var(--accent); color: white; border-color: transparent; box-shadow: 3px 4px #c8baff; text-align: center; text-decoration: none; margin: 20px 0 6px; width: 100%; display: block }
-.primary:hover { background: #37239c }
+.primary { background: var(--accent); color: white; border-color: transparent; text-align: center; text-decoration: none; margin: 20px 0 6px; width: 100%; display: block }
+.primary:hover { background: #004d3e }
 details { margin-top: 16px }
 summary { color: var(--accent) }
 pre { background: var(--wash); border-radius: 10px; white-space: pre-wrap; overflow-wrap: anywhere; padding: 12px; font: .87rem/1.7 monospace }
 .import { border-top: 1px solid var(--line); padding-top: 24px; margin-top: 24px }
 .import button { margin-top: 14px }
-.plain { border-color: transparent; color: var(--accent) }
+.plain { background: transparent; border-color: transparent; color: var(--accent) }
 label { display: block; font-weight: 650; margin: 18px 0 6px }
 input { width: 100%; min-width: 0 }
 #status:empty, #compare-status:empty { margin: 0 }
 #status[data-error=true], #compare-status[data-error=true] { color: #972e21 }
-#report { background: var(--wash); border-color: #cfc5fa; outline: none }
+#report { background: var(--wash); border-color: var(--line); outline: none }
 .report-top { justify-content: space-between; flex-wrap: wrap }
 #source { display: inline-block; padding: 5px 12px; border-radius: 20px; background: var(--ink); color: white }
 #report[data-mode=sample] #source { background: #ffe0bb; color: #753c03 }
@@ -65,14 +53,14 @@ dt { color: var(--muted); font-size: .88rem; font-weight: 600 }
 dd { margin: 6px 0 0; font-size: 1.48rem; font-weight: 760; overflow-wrap: anywhere; line-height: 1.2 }
 #banner { font-size: 1.12rem }
 table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; overflow-wrap: anywhere }
-th, td { padding: 10px 3px; border-bottom: 1px solid #cfc9e3; text-align: end }
+th, td { padding: 10px 3px; border-bottom: 1px solid var(--line); text-align: end }
 th:first-child { text-align: start; width: 54% }
 thead th { color: var(--muted); font-size: .86rem }
 h3 { margin: 24px 0 10px; font-size: 1.08rem }
 ul { padding-inline-start: 20px; margin: 0 }
 li + li { margin-top: 8px }
 .exports { margin-top: 18px; flex-wrap: wrap }
-.limits { border-top: 1px solid #cfc9e3; padding-top: 16px; margin-top: 22px }
+.limits { border-top: 1px solid var(--line); padding-top: 16px; margin-top: 22px }
 .slot { margin-top: 18px; padding: 16px; background: var(--wash); border-radius: 16px; overflow-wrap: anywhere }
 .slot strong { display: block; margin-bottom: 8px }
 .pair-actions { display: flex; flex-wrap: wrap; justify-content: space-between; padding-top: 6px }
@@ -105,18 +93,16 @@ li + li { margin-top: 8px }
 .sheet small, .finding-kind { color: var(--muted); font-weight: 400 }
 @media (max-width: 850px) {
   .desk { grid-template-columns: 1fr }
-  body { padding: 0 18px 32px }
+  .scanner { padding-bottom: 32px }
   .intro { margin: 28px 0 22px }
 }
 @media (max-width: 540px) {
-  .brand { width: 100% }
-  .views { width: 100% }
-  .views button { flex: 1; padding-inline: 5px }
+  .views { width: 100%; margin-top: 16px }
+  .views button { flex: 1; padding-inline: 4px; font-size: .86rem; line-height: 1.2 }
   .tally { display: grid; gap: 5px }
   .tally > div { flex-direction: column; align-items: start; padding: 8px; border-radius: 10px }
   .tally dt { font-size: .8rem }
   #client-exports button { width: 100% }
-  .languages { margin-inline-start: auto }
   dl { display: block }
   dl div { flex-direction: row; gap: 10px; align-items: center; margin-bottom: 6px }
   dd { margin: 0; font-size: 1.16rem }
@@ -124,7 +110,8 @@ li + li { margin-top: 8px }
   table { font-size: .88rem }
 }
 @media print {
-  :root, body, #report, #client-view { background: white; padding: 0; border: 0; outline: none }
+  :root, body.scanner.studio-surface, #report, #client-view { background: white; padding: 0; border: 0; outline: none }
+  .scanner main { width: 100% }
   .desk { display: block }
   header, #controls, .exports, .intro p, .views, #compare-controls, #compare-intro { display: none }
   #source { color: var(--ink) }
@@ -147,13 +134,13 @@ li + li { margin-top: 8px }
   .sheet .limits { margin-top: 12px; padding-top: 8px }
 }
 
-.interactive { background: #f7f5ff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }
+.interactive { background: var(--paper); border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }
 .interactive label:first-child { margin: 0 }
 label[for=verify], label[for=advanced] { display: flex; align-items: center; gap: 10px; cursor: pointer }
 #verify, #advanced { width: 21px; min-height: 21px; margin: 0; flex: none; accent-color: var(--accent) }
 #destinations { margin-block: 18px; border-bottom: 1px solid var(--line); padding-bottom: 16px }
 #estimate { color: var(--accent); font-weight: 650 }
-#pages { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; color: var(--ink); border-radius: 12px; padding: 10px 16px; border: 1px solid #918aad }
+#pages { box-sizing: border-box; width: 100%; resize: vertical; font: inherit; color: var(--ink); border-radius: 12px; padding: 10px 16px; border: 1px solid var(--border) }
 #pages:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px }
 #progress { width: 100%; accent-color: var(--accent); margin-top: 10px }
 .portable { margin-top: 20px; border-top: 1px solid var(--line) }
@@ -166,15 +153,15 @@ label[for=verify], label[for=advanced] { display: flex; align-items: center; gap
 #flow { overflow-wrap: anywhere }
 #flow .warning, .expected { border-radius: 14px; padding: 12px 15px; margin-bottom: 12px }
 #flow .warning, .issues span { color: #78330c; background: #ffebcd }
-.expected { background: #e1dcff }
-.expected p { color: #423184 }
+.expected { background: #d2ece3 }
+.expected p { color: #164c43 }
 .timeline { list-style: none; margin: 0; padding: 0 }
 .stage { border-radius: 14px; background: white; padding: 14px; break-inside: avoid }
 .stage-title { display: flex; align-items: center; flex-wrap: wrap; gap: 8px }
 .step-no { display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; color: white; font-weight: 700; font-size: .86rem; background: var(--accent) }
 .stage h3 { margin: 0; font-size: 1.02rem }
 .totals { font-size: .87rem; margin-inline-start: auto; color: var(--muted); font-variant-numeric: tabular-nums }
-.stage p, .legend { font-size: .88rem; margin-top: 8px }
+.stage p, #flow .legend { font-size: .88rem; margin-top: 8px }
 .matched { unicode-bidi: isolate; text-align: left }
 :lang(he) .matched { text-align: right }
 .issues { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px }
@@ -187,7 +174,7 @@ label[for=verify], label[for=advanced] { display: flex; align-items: center; gap
 @media print {
   .stage { border: 1px solid #aaa; padding: 8px }
   .step-no { color: var(--ink) }
-  .stage p, .legend { margin-top: 4px }
+  .stage p, #flow .legend { margin-top: 4px }
   #flow, #actions { font-size: 10pt }
   #flow .issues span { padding: 0 }
   #result { font-size: 18pt }

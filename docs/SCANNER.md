@@ -41,6 +41,13 @@ Optionally enter up to three additional paths such as `/shop` and `/cart`, one p
 
 Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. When you include checkout, the scanner allows only GET, HEAD and OPTIONS and disables service workers on every page in the scan. It also restricts outgoing connections when pages close. These controls can affect rendering and analytics. To compare ordinary tracking behavior, repeat the scan without checkout. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
 
+### Share a single scan with a client
+
+1. Choose **Client report** after running a scan, or use **Open scan JSON** to open a report of up to 256 KiB on your device. Check the badge before sharing. An example appears when no scan is loaded.
+2. The chart counts matched requests, including attempts the browser blocked. For scans longer than six steps, it shows the six busiest steps in scan order. **All scan steps** includes every completed step. Peak cookie count is the largest total in any one step, including unmatched cookies.
+3. Open a provider to see when it appeared. Tick suggested actions to record work in this tab. A check mark does not verify a fix. Repeat the scan to confirm the result.
+4. Add an optional project name without sensitive details. **Print / PDF** includes that name, the checklist and all completed steps. Changing language preserves your edits. Clearing or replacing the scan, reloading or closing the tab discards them. The JSON contains only the original scan data.
+
 ### Compare scans after a fix
 
 1. Choose **Save JSON** before changing the installation. Record the date, URL and page order separately. Repeat the scan after the fix. Keep the same mode, observation time, pages, checkout setting and expected tools. Both scans must finish without an origin change.
@@ -95,6 +102,13 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 אפשר להוסיף עד שלושה נתיבים נפרדים באותו אתר, למשל `/shop` ו־`/cart`, ועמוד תשלום לניסוי. הזינו נתיב אחד בשורה ללא פרמטרים או מידע אישי. לאחר כל בחירה הסורק עובר בין העמודים ובודק שההסכמה נשמרה. הדוח מציג מספרי עמודים לפי סדר ההזנה ותווית לעמוד התשלום. רשמו את הנתיבים בנפרד.
 
 השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בדיקה שכוללת עמוד תשלום מאפשרת רק בקשות GET, HEAD ו־OPTIONS ומשביתה את שירותי הרקע של האתר בכל עמודי הבדיקה. הסורק מגביל גם חיבורים יוצאים בסגירת העמודים. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. להשוואה, חזרו על הבדיקה בלי עמוד התשלום. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
+
+### שיתוף דוח סריקה עם לקוח
+
+1. אחרי סריקה בחרו **דוח ללקוח**. אפשר גם לבחור **פתיחת דוח JSON** ולפתוח במכשיר קובץ בגודל של עד 256 ק״ב. בדקו את התווית לפני השיתוף. כשאין סריקה טעונה מוצג דוח לדוגמה.
+2. הגרף סופר בקשות שזוהו, כולל ניסיונות שהדפדפן חסם. בסריקות ארוכות מוצגים ששת השלבים עם מספר הבקשות הגבוה ביותר, לפי סדר הסריקה. בחרו **כל שלבי הסריקה** כדי לראות את כל השלבים שהושלמו. מספר העוגיות המרבי הוא הכמות הגדולה ביותר בשלב אחד, כולל עוגיות שלא שויכו לספק.
+3. פתחו כרטיס ספק כדי לראות מתי הופיע. אפשר לסמן פעולות שביצעתם בלשונית הנוכחית. כדי לאמת תיקון יש לסרוק שוב.
+4. אפשר להזין שם פרויקט ללא פרטים רגישים. **הדפסה / PDF** כוללת את השם, רשימת הפעולות וכל השלבים שהושלמו. השם והסימונים נשמרים במעבר בין שפות ונמחקים בניקוי הסריקה, בהחלפתה, ברענון הדף או בסגירת הלשונית. קובץ JSON כולל רק את נתוני הסריקה.
 
 ### השוואת סריקות אחרי תיקון
 

@@ -4,25 +4,26 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title data-he="בדיקת מעקב | Web Compliance">Tracker check | Web Compliance</title>
+  <link rel="stylesheet" href="studio-shell.css">
   <link rel="stylesheet" href="scan.css">
+  <link rel="stylesheet" href="scan-client.css">
   <script src="ui-language.js"></script>
   <script src="scan-report.js" defer></script>
   <script src="scan-flow.js" defer></script>
   <script src="scan-compare.js" defer></script>
+  <script src="scan-client.js" defer></script>
   <script src="scan.js" defer></script>
 </head>
-<body>
-<header>
-  <div class="brand" dir="ltr"><b>w.</b> Web Compliance</div>
+<body class="studio-surface scanner">
+<header class="studio-head">
+  <div class="studio-brand" dir="ltr"><svg class="brand-mark" viewBox="0 0 36 36" aria-hidden="true"><rect width="36" height="36" rx="11" fill="#083c39"/><path d="M18 6.5c-3.6 2.4-6.7 3.3-10 3.8v6.2c0 6.8 4.1 10.1 10 13 5.9-2.9 10-6.2 10-13v-6.2c-3.3-.5-6.4-1.4-10-3.8Z" fill="none" stroke="#86f2c7" stroke-width="2"/><path d="m13 17.5 3.2 3.3 6.8-7" fill="none" stroke="#86f2c7" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg>Web Compliance</div>
   <a href="explore.html" id="home" data-he="חזרה לסטודיו">Back to studio</a>
-  <div class="languages" role="group" aria-label="Language" data-he-label="שפה">
-    <button type="button" data-ui-language="en" lang="en">English</button>
-    <button type="button" data-ui-language="he" lang="he">עברית</button>
-  </div>
+  <div class="site-language" role="group" aria-label="Website language" data-he-label="שפת האתר"><button type="button" data-ui-language="en" aria-pressed="true" lang="en">EN</button><button type="button" data-ui-language="he" aria-pressed="false" lang="he">עברית</button></div>
 </header>
 <main>
   <div class="views" role="group" aria-label="Scanner view" data-he-label="תצוגת הסורק">
     <button type="button" id="view-single" aria-pressed="true" aria-controls="single-view" data-he="דוח סריקה">Scan report</button>
+    <button type="button" id="view-client" aria-pressed="false" aria-controls="insights" data-he="דוח ללקוח">Client report</button>
     <button type="button" id="view-pair" aria-pressed="false" aria-controls="compare-view" data-he="השוואת סריקות">Compare scans</button>
   </div>
   <div class="intro" id="single-intro">
@@ -118,6 +119,7 @@ npm run scan:studio</pre>
         <h3 data-he="מה כדאי לבדוק">What to check next</h3>
         <ul id="actions"></ul>
         <div class="exports" id="exports">
+          <button type="button" id="client-current" data-he="פתיחת דוח ללקוח">View client report</button>
           <button type="button" id="compare-current" data-he="השוואה לסריקה קודמת">Compare with earlier scan</button>
           <button type="button" id="save" data-he="שמירת JSON">Save JSON</button>
           <button type="button" id="print" data-he="הדפסה או שמירה כ־PDF">Print or save PDF</button>
@@ -126,6 +128,60 @@ npm run scan:studio</pre>
       <p class="limits" data-he="זיהוי לפי כתובות ושמות של עוגיות מוכרות. גם בקשות שנכשלו נספרות. מעקב מאוחר או דרך שרת עלול לחמוק מזיהוי. התוצאות אינן אישור משפטי.">Matches use known domains and cookie names. Failed requests can count. Delayed and server-side tracking may be missed. Results do not certify compliance.</p>
     </section>
   </div>
+  <section id="insights" aria-labelledby="insight-title" hidden>
+    <div class="heading">
+      <div>
+        <div class="eyeline"><span class="tag" id="insight-source"></span><span id="insight-scope"></span></div>
+        <h1 tabindex="-1" id="insight-title" data-he="דוח מעקב והסכמה">Tracking and consent report</h1>
+        <p id="insight-printed-name" data-no-translate dir="auto"></p>
+      </div>
+      <div class="actions">
+        <button type="button" id="insight-open" data-he="פתיחת דוח JSON">Open scan JSON</button>
+        <label class="sr" for="insight-project" data-he="שם הפרויקט לדוח (רשות)">Project name for the report (optional)</label>
+        <input type="text" maxlength="70" dir="auto" id="insight-project" autocomplete="off" placeholder="Project name (optional)" data-he-placeholder="שם הפרויקט (רשות)">
+        <button type="button" class="button" id="insight-print"><span data-he="הדפסה / PDF">Print / PDF</span></button>
+      </div>
+    </div>
+    <p id="insight-warning" hidden></p>
+    <div class="overview">
+      <div class="lead">
+        <p id="insight-verdict"></p>
+        <p id="insight-summary"></p>
+        <div class="figures">
+          <div><b id="insight-count"></b><span data-he="ספקים שנצפו">Providers seen</span></div>
+          <div><b id="insight-requests"></b><span data-he="בקשות שזוהו">Matched requests</span></div>
+          <div><b id="insight-peak"></b><span data-he="מספר עוגיות מרבי">Peak cookie count</span></div>
+        </div>
+      </div>
+      <div class="chart">
+        <div class="chart-title"><h2 data-he="בקשות לפי שלב">Requests by step</h2><span class="legend"><i></i><span data-he="שלבים לבדיקה">Steps to review</span></span></div>
+        <div id="insight-bars" aria-hidden="true"></div>
+        <p id="insight-chart-note" hidden></p>
+      </div>
+    </div>
+    <div class="grid">
+      <section class="card providers">
+        <div class="section-heading"><h2 data-he="פעילות לפי ספק">Provider activity</h2><span id="insight-provider-count"></span></div>
+        <p class="muted" data-he="פתחו ספק כדי לראות מתי נצפתה פעילות ומה כדאי לבדוק.">Open a provider to see when it was active and what to verify.</p>
+        <div id="insight-providers"></div>
+      </section>
+      <section class="card todo">
+        <div class="section-heading"><h2 data-he="מה כדאי לעשות עכשיו?">Next steps</h2><span id="insight-progress" role="status"></span></div>
+        <div class="track" aria-hidden="true"><i></i></div>
+        <div id="insight-tasks"></div>
+        <p class="muted" data-he="הסימון נשמר רק בחלון הזה. כדי לאמת תיקון יש לסרוק שוב.">Selections last until you clear or replace this report. Run a new scan to verify changes.</p>
+      </section>
+    </div>
+    <details class="card evidence" id="insight-evidence">
+      <summary><span data-he="כל שלבי הסריקה">All scan steps</span><svg aria-hidden="true" class="chevron tool-icon" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7"/></svg></summary>
+      <div id="insight-steps"></div>
+    </details>
+    <div id="insight-manage" hidden>
+      <button type="button" id="insight-compare" data-he="השוואה לסריקה קודמת">Compare with earlier scan</button>
+      <button type="button" id="insight-clear" class="plain" data-he="ניקוי הסריקה">Clear scan</button>
+    </div>
+    <p id="insight-limit" class="muted" data-he="הספירה כוללת ניסיונות שליחה גם כשהבקשה נחסמה. נתון השיא כולל את כל העוגיות שנמצאו בשלב אחד, גם ללא זיהוי ספק. ייתכן שמעקב מאוחר או בצד השרת לא זוהה. הדוח אינו אישור לעמידה בדרישות החוק.">Counts include attempted requests, even when blocked. Peak counts cover all cookies in a single step, including unrecognized cookies. Delayed and server-side activity can go undetected. This report cannot establish legal compliance.</p>
+  </section>
   <div class="intro" id="compare-intro" hidden>
     <h1 data-he="מה השתנה אחרי התיקון?">What changed after the fix?</h1>
     <p data-he="השוו שתי סריקות של אותו אתר והכינו דוח ללקוח. הקבצים נשארים במכשיר שלכם.">Compare two scans of the same site and prepare a client report. Both files stay on this device.</p>
