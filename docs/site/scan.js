@@ -9,8 +9,9 @@
   let message = '';
   const comparison = ScanCompare.setup(readReport, saveFile);
   const inventory = ScanInventory.setup(saveFile);
+  ScanAccessibility.setup(saveFile);
   let view = 'single';
-  const fragments = { single: '', client: '#client', pair: '#compare', inventory: '#inventory' };
+  const fragments = { single: '', client: '#client', pair: '#compare', inventory: '#inventory', accessibility: '#accessibility' };
 
   function show(next) {
     view = next;
@@ -18,6 +19,7 @@
     $('compare-view').hidden = $('compare-intro').hidden = view !== 'pair';
     $('insights').hidden = view !== 'client';
     $('inventory-view').hidden = view !== 'inventory';
+    $('accessibility-view').hidden = view !== 'accessibility';
     for (const name of Object.keys(fragments)) {
       $('view-' + name).setAttribute('aria-pressed', String(name === view));
     }
@@ -158,7 +160,7 @@
 
   function setBusy(value) {
     busy = value;
-    $('view-inventory').disabled = $('collect-cookies').disabled = value;
+    $('view-accessibility').disabled = $('view-inventory').disabled = $('collect-cookies').disabled = value;
     for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest', 'view-pair', 'view-client']) $(id).disabled = value;
     if (!value) $('progress').hidden = true;
     $('report').setAttribute('aria-busy', String(value));

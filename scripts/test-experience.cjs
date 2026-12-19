@@ -77,6 +77,8 @@ async function main(){
       const clientUrl=await page.locator('#hero-report-link').evaluate(link=>link.href);
       assert.equal(await page.locator('#hero-inventory-link').getAttribute('href'),'scan.html?ui=he#inventory');
       const inventoryUrl=await page.locator('#hero-inventory-link').evaluate(link=>link.href);
+      assert.equal(await page.locator('#hero-accessibility-link').getAttribute('href'),'scan.html?ui=he#accessibility');
+      const accessibilityUrl=await page.locator('#hero-accessibility-link').evaluate(link=>link.href);
       assert.equal(await page.locator('#preview-language').inputValue(),'en','UI language and banner language are independent');
       await page.screenshot({path:path.join(out,`${name}-${offline?'offline':'online'}-hebrew.png`),fullPage:false});
       await page.locator('[data-ui-language=en]').click();
@@ -289,6 +291,7 @@ async function main(){
       }
       await require('./test-client.cjs')(page,clientUrl,report,sample,advanced,axe);
       await require('./test-inventory.cjs')(page,inventoryUrl,axe);
+      await require('./test-accessibility.cjs')(page,accessibilityUrl,axe);
       assert.deepEqual(errors,[]);assert.deepEqual(remote,[]);await context.close();
       console.log(`${name} ${offline?'offline':'online'}: complete catalog, preview, design transfer, CSP, a11y, mobile and universal package passed`);
     }}finally{await browser.close();}

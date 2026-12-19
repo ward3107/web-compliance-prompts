@@ -7,6 +7,7 @@ const path = require('node:path');
 const { scanPage } = require('./scan-consent.cjs');
 const { verifyConsent } = require('./verify-consent.cjs');
 const { openStudio } = require('./scan-studio.cjs');
+const { scanAccessibility } = require('./scan-accessibility.cjs');
 const axe = fs.readFileSync(require.resolve('axe-core/axe.min.js'), 'utf8');
 const root = path.resolve(__dirname, '..');
 const out = path.resolve(process.env.BROWSER_REPORT_DIR || path.join(root, 'test-results'));
@@ -25,6 +26,13 @@ const assets = {
 const checkoutWrites = [];
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/audit-test') {
+    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.end('<!doctype html><html lang=en><title>Private test</title><style>button{width:16px;height:16px;padding:0}</style><main><h1>Page heading</h1>' +
+      '<button class="private"> </button><button></button><img id="secret" src="data:,">' +
+      '<script>if (location.search === "?move") setTimeout(() => location.replace("/"), 150)</script></main></html>');
+    return;
+  }
   if (pathname === '/inventory-example') {
     res.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': '_ga_PRIVATE=COOKIE_VALUE; Path=/; HttpOnly' });
     res.end('<!doctype html><title>Inventory example</title>');
@@ -101,6 +109,49 @@ async function main() {
           assert.deepEqual(checkoutWrites, []);
         });
         if (name === 'chromium') {
+          await scenario('accessibility checks reject navigation and keep element paths out of saved reports', async () => {
+            const count = browser.contexts().length;
+            await assert.rejects(scanAccessibility(browser, base + '/audit-test?move'), /Page changed/);
+            assert.equal(browser.contexts().length, count);
+            const studio = await openStudio(browser);
+            try {
+              const at = selector => studio.locator(selector);
+              await at('#view-accessibility').click();
+              await at('#audit-target').fill('file:///private');
+              await at('#audit-run').click();
+              assert.equal(await at('#audit-status').getAttribute('data-error'), 'true');
+              await at('#audit-target').fill(base + '/audit-test?token=secret');
+              await at('#audit-run').click();
+              await at('#audit-result[data-source=local]').waitFor();
+              // Both adjacent buttons lack names and have undersized targets.
+              assert.equal(await at('#audit-count').innerText(), '5');
+              assert.equal(await at('#audit-types').innerText(), '3');
+              assert.match(await at('#audit-scope').innerText(), /1280 × 800/);
+              assert.match(await at('#audit-findings').textContent(), /:nth-child/);
+              await studio.evaluate(() => {
+                window.showSaveFilePicker = async () => ({ createWritable: async () => ({
+                  async write(blob) { window.savedAudit = await blob.text(); }, async close() {}
+                }) });
+              });
+              await at('#audit-save').click();
+              await studio.waitForFunction(() => window.savedAudit);
+              const json = await studio.evaluate(() => window.savedAudit);
+              assert.doesNotMatch(json, /secret|private|127\.0\.0\.1|nth-child|"html"|"target"/i);
+              assert.equal(JSON.parse(json).violations.find(v => v.id === 'button-name').count, 2);
+              assert.equal(JSON.parse(json).violations.find(v => v.id === 'target-size').count, 2);
+              await studio.emulateMedia({ media: 'print' });
+              assert.equal(await at('#audit-form').isVisible(), false);
+              assert.equal(await at('#audit-findings details').first().isVisible(), false);
+              await studio.emulateMedia({ media: 'screen' });
+              await at('#audit-form [value=narrow]').check();
+              assert.equal(await at('#audit-result').isVisible(), false);
+              assert.equal(await at('#audit-save').isVisible(), false);
+              await at('#audit-target').fill(base + '/missing');
+              await at('#audit-run').click();
+              await at('#audit-status[data-error=true]').waitFor();
+              assert.equal(await at('#audit-result').isVisible(), false);
+            } finally { await studio.context().close(); }
+          });
           await scenario('desktop scanner validates addresses and isolates visitor pages', async () => {
             const studio = await openStudio(browser);
             try {

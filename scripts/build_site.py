@@ -177,6 +177,8 @@ def build(output):
         'docs/site/scan-client.js', 'docs/site/scan-client.css',
         'docs/site/cookie-inventory.js', 'docs/site/cookie-database.js',
         'docs/site/scan-inventory.js', 'docs/site/scan-inventory.css',
+        'scripts/scan-accessibility.cjs', 'docs/site/accessibility-report.js',
+        'docs/site/scan-accessibility.js', 'docs/site/scan-accessibility.css',
         'docs/site/studio-shell.css', 'docs/site/scan.css', 'docs/site/ui-language.js')}
     package = json.loads(files['package.json'])
     package['scripts'] = {key: value for key, value in package['scripts'].items() if key.startswith('scan:')}

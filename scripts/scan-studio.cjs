@@ -8,6 +8,7 @@ const { chromium } = require('playwright');
 const { scanPage, targetUrl } = require('./scan-consent.cjs');
 const { verifyConsent } = require('./verify-consent.cjs');
 const { capture } = require('../docs/site/cookie-inventory.js');
+const { scanAccessibility } = require('./scan-accessibility.cjs');
 
 const origin = 'https://scan-studio.invalid';
 const assets = new Map([
@@ -15,6 +16,8 @@ const assets = new Map([
   ['/studio-shell.css', 'text/css'], ['/scan-client.css', 'text/css'], ['/scan-client.js', 'text/javascript'],
   ['/cookie-database.js', 'text/javascript'], ['/cookie-inventory.js', 'text/javascript'],
   ['/scan-inventory.css', 'text/css'], ['/scan-inventory.js', 'text/javascript'],
+  ['/accessibility-report.js', 'text/javascript'], ['/scan-accessibility.js', 'text/javascript'],
+  ['/scan-accessibility.css', 'text/css'],
   ['/scan-report.js', 'text/javascript'], ['/scan-flow.js', 'text/javascript'],
   ['/scan-compare.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
 ]);
@@ -37,16 +40,34 @@ async function openStudio(browser, visitorOptions = {}) {
   let busy = false;
   let worker;
   page.on('close', () => { if (worker) void worker.close(); });
-  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null, extra = null, collect = false) => {
+  async function visit(frame, value, run) {
     const source = new URL(frame.url());
     if (frame !== page.mainFrame() || source.origin !== origin || source.pathname !== '/scan.html' ||
-        busy || typeof value !== 'string' || value.length > 2048 || typeof verify !== 'boolean' ||
-        typeof collect !== 'boolean') return null;
+        busy || typeof value !== 'string' || value.length > 2048) return null;
     busy = true;
     try {
       const target = targetUrl(value);
       worker = await chromium.launch(visitorOptions);
       if (page.isClosed()) return null;
+      return await run(worker, target);
+    } catch {
+      // Never expose URLs, tokens or browser diagnostics in the controller.
+      return null;
+    } finally {
+      if (worker) await worker.close();
+      worker = null;
+      busy = false;
+    }
+  }
+  await page.exposeBinding('runAccessibilityScan', ({ frame }, value, viewport) =>
+    visit(frame, value, async (visitor, target) => {
+      let locations;
+      const report = await scanAccessibility(visitor, target, viewport, data => { locations = data; });
+      return { report, locations };
+    }));
+  await page.exposeBinding('runConsentScan', ({ frame }, value, verify = false, expected = null, extra = null, collect = false) => {
+    if (typeof verify !== 'boolean' || typeof collect !== 'boolean') return null;
+    return visit(frame, value, async (worker, target) => {
       const inventory = collect ? capture() : null;
       let report;
       if (verify) {
@@ -64,14 +85,7 @@ async function openStudio(browser, visitorOptions = {}) {
       if (!inventory) return report;
       // Never carry a partial or redirected inventory into a policy draft.
       return { report, inventory: report.stopped || report.changedOrigin ? null : inventory.result() };
-    } catch {
-      // Do not pass a URL, a redirect token or browser diagnostics to the page.
-      return null;
-    } finally {
-      if (worker) await worker.close();
-      worker = null;
-      busy = false;
-    }
+    });
   });
   await page.goto(origin + '/scan.html');
   return page;

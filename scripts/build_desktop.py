@@ -27,6 +27,8 @@ SOURCES = (
     'docs/site/scan-client.js', 'docs/site/scan-client.css',
     'docs/site/cookie-inventory.js', 'docs/site/cookie-database.js',
     'docs/site/scan-inventory.js', 'docs/site/scan-inventory.css',
+    'scripts/scan-accessibility.cjs', 'docs/site/accessibility-report.js',
+    'docs/site/scan-accessibility.js', 'docs/site/scan-accessibility.css',
     'docs/site/studio-shell.css', 'docs/site/scan.css', 'docs/site/ui-language.js',
 )
 WINDOWS = r"""@echo off
@@ -76,11 +78,11 @@ def runtime(target, inputs):
 
 
 def dependencies(lock, inputs):
-    for name in ('playwright', 'playwright-core'):
+    for name in ('playwright', 'playwright-core', 'axe-core'):
         entry = lock['packages']['node_modules/' + name]
         version = entry['version']
         if not re.fullmatch(r'\d+\.\d+\.\d+', version):
-            raise ValueError('Expected an exact Playwright version')
+            raise ValueError('Expected an exact dependency version')
         url = f'https://registry.npmjs.org/{name}/-/{name}-{version}.tgz'
         raw = download(url, inputs)
         integrity = 'sha512-' + base64.b64encode(hashlib.sha512(raw).digest()).decode()
@@ -126,6 +128,8 @@ Scanner guide · app/docs/SCANNER.md
 Open Cookie Database · Apache 2.0 · app/docs/site/cookie-database.js
 Node.js {NODE} · app/runtime/LICENSE
 Playwright {lock['packages']['node_modules/playwright']['version']} · app/node_modules/playwright/LICENSE
+axe-core {lock['packages']['node_modules/axe-core']['version']} · MPL 2.0 · app/node_modules/axe-core/LICENSE
+Source · https://github.com/dequelabs/axe-core/tree/v{lock['packages']['node_modules/axe-core']['version']}
 """
     # Publish only after every runtime input has passed its integrity check.
     archive = io.BytesIO()

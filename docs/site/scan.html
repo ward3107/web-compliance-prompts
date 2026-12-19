@@ -8,6 +8,7 @@
   <link rel="stylesheet" href="scan.css">
   <link rel="stylesheet" href="scan-client.css">
   <link rel="stylesheet" href="scan-inventory.css">
+  <link rel="stylesheet" href="scan-accessibility.css">
   <script src="ui-language.js"></script>
   <script src="scan-report.js" defer></script>
   <script src="scan-flow.js" defer></script>
@@ -15,6 +16,8 @@
   <script src="scan-client.js" defer></script>
   <script src="cookie-inventory.js" defer></script>
   <script src="scan-inventory.js" defer></script>
+  <script src="accessibility-report.js" defer></script>
+  <script src="scan-accessibility.js" defer></script>
   <script src="scan.js" defer></script>
 </head>
 <body class="studio-surface scanner">
@@ -29,6 +32,7 @@
     <button type="button" id="view-client" aria-pressed="false" aria-controls="insights" data-he="דוח ללקוח">Client report</button>
     <button type="button" id="view-pair" aria-pressed="false" aria-controls="compare-view" data-he="השוואת סריקות">Compare scans</button>
     <button type="button" id="view-inventory" aria-pressed="false" aria-controls="inventory-view" data-he="מיפוי עוגיות">Cookie inventory</button>
+    <button type="button" id="view-accessibility" aria-pressed="false" aria-controls="accessibility-view" data-he="בדיקת נגישות">Accessibility</button>
   </div>
   <div class="intro" id="single-intro">
     <h1 data-he="מה משתנה עם הבחירה בבאנר?">What changes with consent?</h1>
@@ -191,6 +195,78 @@ npm run scan:studio</pre>
       <button type="button" id="insight-clear" class="plain" data-he="ניקוי הסריקה">Clear scan</button>
     </div>
     <p id="insight-limit" class="muted" data-he="הספירה כוללת ניסיונות שליחה גם כשהבקשה נחסמה. נתון השיא כולל את כל העוגיות שנמצאו בשלב אחד, גם ללא זיהוי ספק. ייתכן שמעקב מאוחר או בצד השרת לא זוהה. הדוח אינו אישור לעמידה בדרישות החוק.">Counts include attempted requests, even when blocked. Peak counts cover all cookies in a single step, including unrecognized cookies. Delayed and server-side activity can go undetected. This report cannot establish legal compliance.</p>
+  </section>
+  <section id="accessibility-view" aria-labelledby="audit-title" hidden>
+    <div class="audit-header">
+      <div>
+        <h1 id="audit-title" data-he="בדיקת נגישות">Accessibility check</h1>
+        <p data-he="מה מקשה על השימוש בעמוד, במה לטפל קודם ומה לבדוק ידנית.">See what gets in the way, which fixes to prioritize and what to test by hand.</p>
+      </div>
+      <div class="audit-actions">
+        <input id="audit-file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="audit-open" data-he="פתיחת דוח נגישות">Open accessibility JSON</button>
+        <button type="button" id="audit-print" class="button" hidden data-he="הדפסה / PDF">Print / PDF</button>
+      </div>
+    </div>
+    <form id="audit-form" class="audit-box" autocomplete="off" hidden>
+      <div class="audit-inputs">
+        <div>
+          <label for="audit-target" data-he="כתובת העמוד">Page URL</label>
+          <input type="url" id="audit-target" placeholder="https://example.org/" dir="ltr" required maxlength="2048" aria-describedby="audit-permission">
+        </div>
+        <fieldset>
+          <legend data-he="גודל חלון הבדיקה">Viewport</legend>
+          <label><input type="radio" name="viewport" value="desktop" checked><span data-he="מחשב">Desktop</span></label>
+          <label><input type="radio" name="viewport" value="narrow"><span data-he="מסך צר">Narrow</span></label>
+        </fieldset>
+        <button type="submit" id="audit-run" class="button" data-he="בדיקת העמוד">Check page</button>
+      </div>
+      <p class="small" id="audit-permission" data-he="בדקו רק עמוד מהימן שיש לכם הרשאה לבדוק. הקוד בעמוד יפעל בדפדפן זמני, ללא לחיצה על הבאנר.">Check only trusted pages you have permission to test. Page scripts run in a fresh browser without interacting with the banner.</p>
+    </form>
+    <p id="audit-status" role="status"></p>
+    <div id="audit-result" tabindex="-1" hidden>
+      <div class="audit-overview">
+        <div>
+          <span id="audit-source"></span>
+          <h2 id="audit-verdict"></h2>
+          <p id="audit-scope"></p>
+        </div>
+        <div class="audit-figures">
+          <div><b id="audit-types"></b><span data-he="כללים עם ממצאים">Rules flagged</span></div>
+          <div><b id="audit-count"></b><span data-he="מופעים">Occurrences</span></div>
+          <div><b id="audit-manual"></b><span data-he="כללים לבדיקה ידנית">Rules to review</span></div>
+        </div>
+      </div>
+      <div class="audit-columns">
+        <section class="audit-box">
+          <h2 data-he="סדר עדיפויות לתיקון">Fix priorities</h2>
+          <p class="small" data-he="לפי חומרה ומספר מופעים. אותו רכיב עשוי להופיע בכמה כללים.">Ordered by impact and frequency. One element can trigger several rules.</p>
+          <div id="audit-findings"></div>
+        </section>
+        <section class="audit-box">
+          <h2 data-he="בדיקה ידנית">Manual review</h2>
+          <p class="small" data-he="בכללים האלה המנוע לא הצליח להכריע. בדקו אותם לפני הסקת מסקנות.">The engine could not decide these checks. Inspect them before drawing conclusions.</p>
+          <div id="audit-review"></div>
+          <h3 data-he="בכל עמוד כדאי לבדוק גם">Always test these tasks</h3>
+          <ul>
+            <li data-he="עברו בין הפקדים במקלדת וודאו שהמיקוד גלוי ושאפשר לצאת מכל חלון.">Use the keyboard to reach each control, see focus and leave every dialog.</li>
+            <li data-he="השלימו פעולה בעזרת קורא מסך ובדקו שהשדות והודעות השגיאה מובנים.">Complete a task with a screen reader. Check field names and error messages.</li>
+            <li data-he="הגדילו את התצוגה ל־200% ובדקו שוב במסך צר שאין חיתוך של תוכן או פעולות.">Zoom to 200% and try a narrow screen. Check for clipped content or controls.</li>
+          </ul>
+        </section>
+      </div>
+      <p class="limits" data-he="הבדיקה מתייחסת למצב אחד של העמוד הראשי בלבד. תוכן בתוך מסגרות, שלבים נוספים ותוכן שנטען מאוחר דורשים בדיקה נפרדת. התוצאה אינה אישור עמידה בתקן.">The check covers one state of the main document. Test embedded frames, later steps and delayed content separately. Results cannot certify WCAG compliance.</p>
+    </div>
+    <div class="audit-actions audit-bottom">
+      <button type="button" id="audit-save" hidden data-he="שמירת דוח נגישות JSON">Save accessibility JSON</button>
+      <button type="button" id="audit-clear" hidden data-he="ניקוי הבדיקה">Clear check</button>
+      <button type="button" id="audit-example" data-he="צפייה בדוגמה">View example</button>
+    </div>
+    <details id="audit-setup" class="audit-box">
+      <summary data-he="איך בודקים עמוד באתר שלי?">How do I check my own page?</summary>
+      <p data-he="פתחו את הסורק במחשב ובחרו ״בדיקת נגישות״. הזינו כתובת, בחרו גודל מסך ושמרו את הדוח כקובץ JSON. אפשר לפתוח אותו כאן גם ללא חיבור לאינטרנט.">Open Accessibility in the desktop scanner. Enter a page URL, choose a viewport and save the JSON report. You can open it here even when offline.</p>
+      <div id="audit-downloads"></div>
+    </details>
   </section>
   <section id="inventory-view" aria-labelledby="inventory-title" hidden>
     <div class="inv-heading">

@@ -88,6 +88,7 @@ To remove the universal integration, remove the snippet and its four files. For 
 | WordPress adapter | Banner, persistent preferences button and administrator settings; no automatic policy-page publishing |
 | Local scanner and report viewer | Enter a URL on the desktop, check an authorized page before and after consent changes and open aggregate JSON reports in the online or offline studio |
 | Cookie inventory | Review names against a local reference, confirm their actual use and prepare a cookie policy draft in English or Hebrew |
+| Accessibility check | Find common WCAG issues in desktop and narrow layouts, review the fixes and print a bilingual client report |
 | Automatic blocking of independent plugins, billing, monitoring, lawyer booking | **Not implemented** |
 | Legal approval or accessibility certification | **Not provided** |
 
@@ -125,7 +126,7 @@ GitHub Pages publication follows a successful **main-branch browser workflow** a
 
 ## Optional developer workflows
 
-End users do not need the tools below. Node dependencies are development-only (Playwright and axe). The Python builder/generator uses PyYAML and jsonschema and their locked transitive dependencies.
+The local scanner and developer tests use Playwright and axe-core. The installable banner and hosted report viewer run without Node.js. The Python builder/generator uses PyYAML and jsonschema and their locked transitive dependencies.
 
 ### Optional MCP — local, portable, no npm install
 
@@ -165,6 +166,8 @@ Choose **Review cookies and draft a policy** to enter names manually. On desktop
 
 Use a trusted site you own or have permission to test. For a portable build, extract the complete Windows x64, macOS Apple Silicon or Intel, or Linux x64 ZIP and open **Open Scanner**. It uses installed Chrome or Edge, with Chromium also supported on Linux. The builds include a runtime and are unsigned. See the [scanner guide](docs/SCANNER.md) for installation details.
 
+Choose **Preview an accessibility report** from the homepage or **Accessibility** in the desktop scanner. Check a trusted page at desktop and narrow widths, review prioritized findings and use **Find on page** to locate examples locally. Open a saved accessibility JSON file in either studio and print the report in English or Hebrew. [Manual testing](docs/SCANNER.md#accessibility-check) remains necessary.
+
 For the source ZIP or checkout, run these commands with Node.js 22+ installed.
 
 ~~~sh
@@ -181,6 +184,7 @@ For CLI use, substitute the authorized URL and omit the manifest argument if you
 npm run --silent scan:consent -- https://example.org/ > report.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
 npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --checkout /checkout > advanced.json
+npm run --silent scan:accessibility -- --narrow https://example.org/ > accessibility.json
 ~~~
 
 **Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Adding checkout blocks write requests throughout the scan. The scanner does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
@@ -223,6 +227,8 @@ To update Python build dependencies, edit `requirements.in`, then run `python -m
 ## License
 
 [MIT](LICENSE). No warranty. Legal review remains pending.
+
+Portable scanners include the unmodified [axe-core package](https://github.com/dequelabs/axe-core/tree/v4.14.1) under MPL 2.0. See its bundled license and third-party notices.
 
 The inventory includes 2,302 entries from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database/tree/f4c74cb948703ec7392f541c75812b6ed97a3512) under Apache 2.0. The local snapshot includes its notice, modifications and license. To verify it, check out the linked revision and run `python scripts/import_cookie_database.py /path/to/Open-Cookie-Database --check`. Omit `--check` to recreate the snapshot from those pinned files. The scanner loads the reference on demand without contacting the upstream project.
 
