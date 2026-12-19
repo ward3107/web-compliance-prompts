@@ -16,7 +16,7 @@ module.exports = async function testVerification(scenario, browser, base) {
     const host = '<!doctype html><html lang="en"><body><script src="/cookie-consent.js"></script>' +
       '<script src="/install.js"></script><script>' + (opts.after || '') + '</script></body></html>';
     const report = await verifyConsent(browser, base + '/private?query=secret', {
-      expected: opts.expected, observationMs: 180,
+      expected: opts.expected, observationMs: opts.observationMs ?? 180,
       advanced: opts.advanced, pages: opts.pages, checkout: opts.checkout,
       async prepareContext(context) {
         await context.route('**/*', route => {
@@ -139,7 +139,10 @@ module.exports = async function testVerification(scenario, browser, base) {
     assert.equal(fake.result, 'incomplete');
     assert.equal(fake.steps.length, 1);
     const redirect = '<script>setTimeout(()=>location.replace("http://other.invalid/"), 20)</script>';
-    assert.equal((await run({ body: redirect })).stopped, 'origin_changed');
+    // Allow time for a different browser process to commit the new document.
+    const moved = await run({ body: redirect, observationMs: 750 });
+    assert.equal(moved.stopped, 'origin_changed');
+    assert.deepEqual(moved.steps, []);
     const missing = await run({ ids: {}, after: 'document.querySelector("#wct-preferences").remove()' });
     assert.equal(missing.stopped, 'preferences_missing');
     assert.equal(missing.steps.length, 4);
