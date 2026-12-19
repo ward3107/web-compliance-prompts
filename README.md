@@ -1,8 +1,10 @@
 # Web Compliance Prompts
 
+## [Open the live website](https://ward3107.github.io/web-compliance-prompts/) · [פתיחת האתר בעברית](https://ward3107.github.io/web-compliance-prompts/?ui=he)
+
 **See it before installing. Use it without a terminal. Keep the files on your own site.**
 
-[Try it now](https://ward3107.github.io/web-compliance-prompts/) · [Prepare your package](https://ward3107.github.io/web-compliance-prompts/start.html) · [Download the offline studio](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [Connect a coding assistant](https://ward3107.github.io/web-compliance-prompts/connect.html) · [עברית](README.he.md)
+[Prepare your package](https://ward3107.github.io/web-compliance-prompts/start.html) · [Download the offline studio](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [Connect a coding assistant](https://ward3107.github.io/web-compliance-prompts/connect.html) · [מדריך בעברית](README.he.md)
 
 A browser toolkit for website builders and their clients: a working cookie-consent banner, 12 design presets, three editable Hebrew document drafts, and 13 implementation prompt templates backed by six jurisdiction packs.
 

@@ -1,8 +1,10 @@
 # Web Compliance Prompts — רואים, מתאימים ומתקינים
 
+## [פתיחת האתר בעברית](https://ward3107.github.io/web-compliance-prompts/?ui=he) · [Open the live website in English](https://ward3107.github.io/web-compliance-prompts/)
+
 **ללא CLI, ללא חשבון וללא חבילות תוכנה אצל הלקוח.**
 
-[לפתיחת ההתנסות](https://ward3107.github.io/web-compliance-prompts/) · [הכנת חבילה לאתר](https://ward3107.github.io/web-compliance-prompts/start.html) · [הורדת הסטודיו למחשב](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [חיבור לעוזר קוד](https://ward3107.github.io/web-compliance-prompts/connect.html) · [English](README.md)
+[הכנת חבילה לאתר](https://ward3107.github.io/web-compliance-prompts/start.html?ui=he) · [הורדת הסטודיו למחשב](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [חיבור לעוזר קוד](https://ward3107.github.io/web-compliance-prompts/connect.html?ui=he) · [English guide](README.md)
 
 כלי בדפדפן לבאנר עוגיות, טיוטות מסמכים ופרומפטים לפיתוח. הבאנר, הממשק ומייצא ה־ZIP בנויים ב־HTML, CSS ו־JavaScript רגילים, **ללא ספריות חיצוניות בזמן השימוש**. אין צורך ב־React, ב־npm, ב־CDN או במפתח API. כלי הבדיקות נמצאים בצד הפיתוח בלבד.
 
