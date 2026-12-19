@@ -24,7 +24,10 @@ button:focus-visible, a:focus-visible, summary:focus-visible, input:focus-visibl
 .languages { padding: 3px; background: #eae6fb; gap: 0; border-radius: 14px; margin-inline-start: 8px }
 .languages button { border: none; font-size: .9rem; padding: 6px 14px; background: transparent; min-height: 40px }
 .languages [aria-pressed=true] { background: white; box-shadow: 0 2px 5px #1d214318 }
-.intro { margin: 42px 0 30px }
+.views { display: inline-flex; max-width: 100%; margin-top: 24px; padding: 4px; border-radius: 16px; background: #eae6fb }
+.views button { border: 0; background: transparent; font-size: .94rem; padding-inline: 12px }
+.views [aria-pressed=true] { color: white; background: var(--accent) }
+.intro { margin: 28px 0 30px }
 .eyebrow { text-transform: uppercase; color: var(--accent); font-weight: 800; font-size: .8rem; letter-spacing: .08em }
 h1, h2, h3, p { margin: 0 }
 h1, h2, h3 { line-height: 1.13; text-wrap: balance }
@@ -34,9 +37,9 @@ h2 { font-size: 1.42rem; letter-spacing: -.032em }
 p { color: var(--muted) }
 .intro p:last-child { font-size: 1.09rem }
 .desk { display: grid; grid-template-columns: minmax(0, .85fr) minmax(0, 1.25fr); align-items: start; gap: 24px }
-#controls, #report { padding: clamp(20px, 3vw, 34px); border-radius: 24px; border: 1px solid var(--line); background: white; min-width: 0 }
-#controls p, #empty p { margin-top: 12px }
-#controls .small, .limits, summary, #duration { font-size: .91rem }
+#controls, #report, #compare-controls, #client-view { padding: clamp(20px, 3vw, 34px); border-radius: 24px; border: 1px solid var(--line); background: white; min-width: 0 }
+#controls p, #compare-controls p, #empty p { margin-top: 12px }
+.small, .limits, summary, #duration { font-size: .91rem }
 .primary { background: var(--accent); color: white; border-color: transparent; box-shadow: 3px 4px #c8baff; text-align: center; text-decoration: none; margin: 20px 0 6px; width: 100%; display: block }
 .primary:hover { background: #37239c }
 details { margin-top: 16px }
@@ -47,8 +50,8 @@ pre { background: var(--wash); border-radius: 10px; white-space: pre-wrap; overf
 .plain { border-color: transparent; color: var(--accent) }
 label { display: block; font-weight: 650; margin: 18px 0 6px }
 input { width: 100%; min-width: 0 }
-#status:empty { margin: 0 }
-#status[data-error=true] { color: #972e21 }
+#status:empty, #compare-status:empty { margin: 0 }
+#status[data-error=true], #compare-status[data-error=true] { color: #972e21 }
 #report { background: var(--wash); border-color: #cfc5fa; outline: none }
 .report-top { justify-content: space-between; flex-wrap: wrap }
 #source { display: inline-block; padding: 5px 12px; border-radius: 20px; background: var(--ink); color: white }
@@ -70,6 +73,36 @@ ul { padding-inline-start: 20px; margin: 0 }
 li + li { margin-top: 8px }
 .exports { margin-top: 18px; flex-wrap: wrap }
 .limits { border-top: 1px solid #cfc9e3; padding-top: 16px; margin-top: 22px }
+.slot { margin-top: 18px; padding: 16px; background: var(--wash); border-radius: 16px; overflow-wrap: anywhere }
+.slot strong { display: block; margin-bottom: 8px }
+.pair-actions { display: flex; flex-wrap: wrap; justify-content: space-between; padding-top: 6px }
+.pair-actions button { font-size: .91rem; padding-inline: 6px }
+#swap:disabled { cursor: default }
+#client-details { border-block: 1px solid var(--line); padding-block: 16px }
+.confirm { display: flex; gap: 10px; align-items: flex-start; cursor: pointer }
+#same-site { width: 21px; min-height: 21px; margin: 3px 0; flex: none; accent-color: var(--accent) }
+#client-exports { margin: 0 0 24px }
+#client-view { overflow-wrap: anywhere; scroll-margin-top: 16px }
+.sheet-head { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between; border-bottom: 2px solid; color: var(--accent); padding-bottom: 12px; margin-bottom: 16px; font-weight: 750 }
+.sheet-head strong { border-radius: 20px; padding: 4px 12px; font-size: .91rem; background: var(--wash) }
+.sheet-head .sample { color: #753c03; background: #ffe0bb }
+.sheet p:not(.limits), .note { margin-top: 10px }
+.project { color: var(--ink); font-size: 1.15rem; font-weight: 680 }
+.scope, .note, .finding-kind, .change { font-size: .91rem }
+.tally > div { border: 1px solid; padding: 12px }
+.tally dt { color: inherit }
+.tally .added { background: #fff1ec }
+.tally .ongoing { background: #fff8e3 }
+.tally .absent { background: #e8fbf6 }
+.added { color: #923705 }
+.ongoing { color: #614210 }
+.absent { color: #0b6051 }
+.sheet table { table-layout: fixed }
+.sheet caption { font-size: 1.08rem; font-weight: 720; text-align: start; margin: 22px 0 6px }
+.sheet th:first-child { width: 48% }
+.group-title { background: var(--wash); padding-inline: 8px }
+.sheet small, .finding-kind, .change { display: block }
+.sheet small, .finding-kind { color: var(--muted); font-weight: 400 }
 @media (max-width: 850px) {
   .desk { grid-template-columns: 1fr }
   body { padding: 0 18px 32px }
@@ -77,6 +110,12 @@ li + li { margin-top: 8px }
 }
 @media (max-width: 540px) {
   .brand { width: 100% }
+  .views { width: 100% }
+  .views button { flex: 1; padding-inline: 5px }
+  .tally { display: grid; gap: 5px }
+  .tally > div { flex-direction: column; align-items: start; padding: 8px; border-radius: 10px }
+  .tally dt { font-size: .8rem }
+  #client-exports button { width: 100% }
   .languages { margin-inline-start: auto }
   dl { display: block }
   dl div { flex-direction: row; gap: 10px; align-items: center; margin-bottom: 6px }
@@ -85,12 +124,27 @@ li + li { margin-top: 8px }
   table { font-size: .88rem }
 }
 @media print {
-  body, #report { background: white; padding: 0; border: 0 }
+  :root, body, #report, #client-view { background: white; padding: 0; border: 0; outline: none }
   .desk { display: block }
-  header, #controls, .exports, .intro p { display: none }
+  header, #controls, .exports, .intro p, .views, #compare-controls, #compare-intro { display: none }
   #source { color: var(--ink) }
   h1 { font-size: 24pt }
-  tr, li { break-inside: avoid }
+  tr, li, .tally { break-inside: avoid }
+  h2, h3, caption, tr:has(.group-title) { break-after: avoid }
+  .sheet { font-size: 10pt; line-height: 1.35 }
+  .sheet-head { margin-bottom: 10px; padding-bottom: 6px }
+  .sheet h2 { font-size: 16pt }
+  .sheet p:not(.limits) { margin-top: 6px }
+  .sheet caption, .sheet h3 { margin: 12px 0 4px; font-size: 12pt }
+  .sheet .tally { margin-block: 10px }
+  .sheet .tally > div { padding: 6px 10px }
+  .sheet th, .sheet td { padding-block: 4px }
+  .sheet th bdi { display: block }
+  .sheet .finding-kind, .sheet .change { display: inline; font-size: 9pt }
+  .sheet .change { margin-inline-start: 8px }
+  .sheet li + li { margin-top: 4px }
+  .sheet .limits, .sheet .note { font-size: 9pt; break-inside: avoid }
+  .sheet .limits { margin-top: 12px; padding-top: 8px }
 }
 
 .interactive { background: #f7f5ff; border: 1px solid var(--line); border-radius: 16px; padding: 16px; margin-top: 18px }

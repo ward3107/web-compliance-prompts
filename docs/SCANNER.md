@@ -41,6 +41,14 @@ Optionally enter up to three additional paths such as `/shop` and `/cart`, one p
 
 Use a public staging checkout that works without an authenticated session or real order. The scanner does not add items, fill forms or submit orders. When you include checkout, the scanner allows only GET, HEAD and OPTIONS and disables service workers on every page in the scan. It also restricts outgoing connections when pages close. These controls can affect rendering and analytics. To compare ordinary tracking behavior, repeat the scan without checkout. Redirects to a cart or login can leave a scan incomplete. Site scripts still execute.
 
+### Compare scans after a fix
+
+1. Choose **Save JSON** before changing the installation. Record the date, URL and page order separately. Repeat the scan after the fix. Keep the same mode, observation time, pages, checkout setting and expected tools. Both scans must finish without an origin change.
+2. Open **Compare scans** on desktop or in either studio. Select the two JSON reports in order, up to 256 KiB each. **Compare with earlier scan** fills the second slot with the current report. A direct desktop **Scan again** also fills the first slot with the previous complete scan. Save the originals if you want to keep them beyond this session.
+3. Check the site and page order against your records. Reports omit addresses, so this step is manual. Use **Swap order** if needed. You can add a project name and scan dates for the client. Confirm the match and choose **Create client report**.
+4. Compare findings by page, step, provider and issue type. Three requests dropping to one still count as one ongoing finding. A finding that disappears from one page and appears on another counts once in each location. A signal no longer seen can reflect timing or blocking. Repeat the scan and check provider dashboards before signing off.
+5. Switch to English or Hebrew. Choose **Save HTML report** for a standalone file that works offline, or **Print or save PDF**. Only the optional details you entered and the summarized comparison appear in the report. Review the report and disable print headers and footers to avoid sharing a local file path. **Clear comparison** removes the pair and optional details from the comparison view.
+
 ### Interpret the report
 
 - **Incomplete** means a step could not be verified. Check the final origin, the visible Web Compliance banner, its preferences button and stored choices. The interactive check stops on an origin change or missing control. Other banners and opt-out-only setups need manual testing.
@@ -87,6 +95,14 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 אפשר להוסיף עד שלושה נתיבים נפרדים באותו אתר, למשל `/shop` ו־`/cart`, ועמוד תשלום לניסוי. הזינו נתיב אחד בשורה ללא פרמטרים או מידע אישי. לאחר כל בחירה הסורק עובר בין העמודים ובודק שההסכמה נשמרה. הדוח מציג מספרי עמודים לפי סדר ההזנה ותווית לעמוד התשלום. רשמו את הנתיבים בנפרד.
 
 השתמשו בעמוד תשלום לבדיקות שאפשר לפתוח ללא התחברות או הזמנה. הסורק אינו מוסיף מוצרים, ממלא טפסים או מבצע הזמנה. בדיקה שכוללת עמוד תשלום מאפשרת רק בקשות GET, HEAD ו־OPTIONS ומשביתה את שירותי הרקע של האתר בכל עמודי הבדיקה. הסורק מגביל גם חיבורים יוצאים בסגירת העמודים. מגבלות אלה עשויות להשפיע על הטעינה ועל המדידה. להשוואה, חזרו על הבדיקה בלי עמוד התשלום. הפניה לסל או למסך התחברות עלולה לעצור את הבדיקה.
+
+### השוואת סריקות אחרי תיקון
+
+1. לפני השינוי בחרו **שמירת JSON**. רשמו בנפרד את התאריך, הכתובת וסדר העמודים. אחרי התיקון סרקו שוב באותו מצב בדיקה, באותו משך תצפית ועם אותם עמודים, הגדרת תשלום וכלים צפויים. שתי הסריקות צריכות להסתיים ללא מעבר למקור אחר.
+2. פתחו את **השוואת סריקות** בסורק השולחני או בסטודיו המקוון או המקומי. בחרו את שני קובצי ה־JSON לפי הסדר, עד 256 ק״ב לכל קובץ. לחיצה על **השוואה לסריקה קודמת** מציבה את הדוח הנוכחי במקום השני. לחיצה על **בדיקה חוזרת** במחשב ללא שינוי הגדרות מציבה גם את הסריקה הקודמת שהושלמה במקום הראשון. שמרו את קובצי המקור אם תצטרכו אותם בהמשך.
+3. ודאו לפי הרישום שלכם שמדובר באותו אתר ובאותם עמודים לפי הסדר. הדוחות אינם כוללים כתובות ולכן האימות ידני. במידת הצורך בחרו **החלפת סדר**. אפשר להוסיף שם פרויקט ותאריכי סריקה. אשרו את ההתאמה ובחרו **הכנת דוח ללקוח**.
+4. בדקו את הממצאים לפי עמוד, שלב, ספק וסוג בעיה. ירידה משלוש בקשות לאחת עדיין נספרת כממצא אחד שנשאר. אם פעילות נעלמה מעמוד אחד והופיעה בעמוד אחר, הדוח מציג את השינוי בכל עמוד בנפרד. תזמון או חסימת בקשות יכולים להסביר היעלמות של ממצא. חזרו על הסריקה ובדקו את קליטת האירועים אצל הספקים.
+5. בחרו עברית או אנגלית ולחצו על **שמירת דוח HTML** לקובץ עצמאי שעובד גם ללא חיבור לאינטרנט, או על **הדפסה או שמירה כ־PDF**. הדוח כולל את סיכום ההשוואה ואת הפרטים שהזנתם מרצונכם. עברו עליו וכבו כותרות עליונות ותחתונות בהדפסה כדי למנוע חשיפה של נתיב מקומי. לחיצה על **ניקוי ההשוואה** מסירה את שני הדוחות ואת הפרטים שהוספתם ממסך ההשוואה.
 
 ### קריאת התוצאות
 

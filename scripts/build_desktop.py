@@ -23,7 +23,7 @@ TARGETS = {
 SOURCES = (
     'LICENSE', 'docs/SCANNER.md', 'scripts/scan-consent.cjs', 'scripts/verify-consent.cjs',
     'scripts/scan-studio.cjs', 'scripts/desktop-scanner.cjs', 'docs/site/scan.html',
-    'docs/site/scan.js', 'docs/site/scan-flow.js', 'docs/site/scan-report.js',
+    'docs/site/scan.js', 'docs/site/scan-flow.js', 'docs/site/scan-compare.js', 'docs/site/scan-report.js',
     'docs/site/scan.css', 'docs/site/ui-language.js',
 )
 WINDOWS = r"""@echo off

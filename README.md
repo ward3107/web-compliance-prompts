@@ -180,6 +180,8 @@ npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --
 
 **Advanced checks** add analytics-only, marketing-only and GPC visits, up to three more same-origin pages and an optional test checkout. Adding checkout blocks write requests throughout the scan. The scanner does not submit forms. Use a staging site. The [scanner guide](docs/SCANNER.md) covers limitations and recommended checks.
 
+**Compare scans** shows what changed after a fix. Open two saved JSON reports or use **Scan again** with the same settings on desktop. Confirm the site and page order, then choose **Create client report**. Review new findings, those still present and those no longer observed. Save the report as standalone HTML or print to PDF in English or Hebrew. Repeat the checks before concluding that a fix worked.
+
 The JSON report omits raw URLs, account IDs and cookie names and values. Exit code 0 means no issues observed in the selected checks, 1 means review findings and 2 means an incomplete scan or invalid input. Requests include failed attempts. Check delayed, proxied and server-side activity and account delivery separately. Never expose the CLI as a public URL service. The studio never scans a questionnaire URL.
 
 ### Development and verification
