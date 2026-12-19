@@ -33,6 +33,16 @@ npm run scan:studio
 
 The desktop window runs from local assets, opens no listening server and uses a separate browser process for the site. The hosted and offline studio viewers open saved reports without visiting the target URL.
 
+### Accessibility check
+
+1. On desktop, choose **Accessibility** and enter an authorized page URL. Choose **Desktop** (1280 × 800) or **Narrow** (390 × 844) and select **Check page**. Repeat at both sizes. The narrow setting changes the viewport only. Test on real devices too.
+2. A fresh browser opens the main document, waits 1.5 seconds after DOM readiness and runs axe-core with WCAG 2.0, 2.1 and 2.2 A and AA tags. The check makes no consent choices. An origin change or a navigation during measurement interrupts the check. Use the final address directly.
+3. **Fix priorities** sorts the rules by impact, then frequency. One element can trigger multiple rules. **Find on page** shows up to three structural CSS selectors per rule when available. In the browser's Elements panel, search for each selector at the same viewport size. The layout may have changed since the scan.
+4. **Manual review** lists rules that need human judgment. Test keyboard navigation, screen reader announcements, zoom, embedded content and later steps separately. A clean result cannot establish conformance.
+5. Save **accessibility JSON** before another check. Open it in the Accessibility tab in either studio, up to 64 KiB. The file contains the engine version, viewport preset, rule identifiers, impacts and counts. Record the page and date privately. Local selectors disappear when you clear or replace the result. **Print / PDF** omits the URL field and selectors. Disable browser headers and footers before sharing.
+
+The local scanner uses [axe-core 4.14.1](https://github.com/dequelabs/axe-core/tree/v4.14.1) under MPL 2.0. The portable ZIP includes the package, license and third-party notices under `app/node_modules/axe-core/`.
+
 ### Advanced checks
 
 Enable **Test consent changes** and **Advanced checks**. Use the primary page for the banner choices. The scanner adds three clean visits for analytics only, marketing only and accepting with Global Privacy Control. It sends the `Sec-GPC: 1` header and sets the browser privacy signal for the GPC visit. The toolkit should keep marketing off. Only GA4 and Clarity are expected with analytics alone or GPC. Only Meta and TikTok are expected with marketing alone. GTM requires both categories.
@@ -82,6 +92,8 @@ Replace the example URL with an authorized test page. The second command makes r
 npm run --silent scan:consent -- https://example.org/ > first-visit.json
 npm run --silent scan:consent -- --verify https://example.org/ --manifest PLATFORM.json > verification.json
 npm run --silent scan:consent -- --advanced https://example.org/ --page /shop --page /cart --checkout /checkout --manifest PLATFORM.json > advanced.json
+npm run --silent scan:accessibility -- https://example.org/ > accessibility-desktop.json
+npm run --silent scan:accessibility -- --narrow https://example.org/ > accessibility-narrow.json
 ~~~
 
 Exit code 0 means no issues observed in the selected checks, 1 means review findings, and 2 means incomplete or invalid input. An incomplete interactive report retains completed steps. Never expose the CLI as a public service.
@@ -104,6 +116,14 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 2. באתר שבו מותקן באנר ההסכמה של Web Compliance סמנו **בדיקת שינויים בהסכמה**. להשוואה עם האשף בחרו את **PLATFORM.json** מתוך חבילת ההתקנה שהעליתם. בחבילת WordPress הקובץ נמצא בתיקייה `web-compliance/`. אפשר לדלג על ההשוואה.
 3. הפעילו את הבדיקה. בביקור הראשון הסורק בודק מה נטען לפני הבחירה ואחרי דחייה. בביקור נפרד ונקי הוא בודק מה קורה לפני האישור, אחרי אישור, לאחר פתיחת ההעדפות וביטול ההסכמה ושוב לאחר רענון. כל שלב נמשך שלוש שניות בתוספת זמני טעינה.
 4. קראו את ההמלצות ולחצו על **בדיקה חוזרת** לאחר התיקון. שינוי הכתובת מאפס את בחירת הבדיקה והקובץ. סגירת החלון עוצרת את הבדיקה.
+
+### בדיקת נגישות
+
+1. בסורק למחשב פתחו **בדיקת נגישות** והזינו כתובת של עמוד מורשה. בחרו **מחשב** (1280 × 800) או **מסך צר** (390 × 844) ולחצו על **בדיקת העמוד**. חזרו על הבדיקה בשני הגדלים. שינוי גודל החלון אינו מדמה מכשיר נייד שלם.
+2. הסורק פותח דפדפן זמני ומפעיל את axe-core על המסמך הראשי שנייה וחצי אחרי טעינת מבנה העמוד. הוא בודק כללים ברמות A ו־AA של WCAG עד גרסה 2.2, בלי ללחוץ על הבאנר. אם העמוד עובר למקור אחר או הניווט משתנה במהלך הבדיקה, נסו את הכתובת הסופית ישירות.
+3. **סדר עדיפויות לתיקון** מציג את הממצאים לפי חומרה ומספר מופעים. רכיב אחד עשוי להופיע בכמה כללים. **איתור בעמוד** מציג עד שלושה בוררי CSS לכל כלל כשניתן לאתר את הרכיבים. חפשו אותם בלשונית Elements בכלי המפתחים באותו גודל מסך. מיקום הרכיב עשוי להשתנות.
+4. **בדיקה ידנית** מפרטת כללים שהמנוע לא הצליח להכריע בהם. בדקו בנפרד ניווט במקלדת, קורא מסך, הגדלה, מסגרות מוטמעות ושלבים נוספים באתר. גם דוח ללא ממצאים אינו אישור עמידה בתקן.
+5. לפני בדיקה נוספת בחרו **שמירת דוח נגישות JSON**. אפשר לפתוח אותו בלשונית הנגישות בשתי גרסאות הסטודיו, עד 64 ק״ב. בדוח נשמרים גרסת המנוע, גודל המסך, מזהי הכללים, החומרה והספירות. רשמו את הכתובת והתאריך בנפרד. בוררי הרכיבים נמחקים בניקוי או בהחלפת התוצאה. **הדפסה / PDF** משמיטה את שדה הכתובת ואת הבוררים. כבו את כותרות הדפדפן לפני שיתוף.
 
 ### בדיקה מתקדמת
 

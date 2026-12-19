@@ -4,6 +4,7 @@
   "private": true,
   "scripts": {
     "scan:consent": "node scripts/scan-consent.cjs",
+    "scan:accessibility": "node scripts/scan-accessibility.cjs",
     "scan:studio": "node scripts/scan-studio.cjs",
     "test": "node --test tests/*.test.cjs",
     "test:browser": "node scripts/test-browser.cjs",

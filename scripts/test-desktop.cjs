@@ -7,6 +7,12 @@ const { startDesktop } = require('./app/scripts/desktop-scanner.cjs');
 
 async function test() {
   const server = http.createServer((req, res) => {
+    if (req.url.startsWith('/accessibility')) {
+      res.writeHead(200, { 'Content-Type': 'text/html', 'Content-Security-Policy': "script-src 'none'" });
+      res.end('<!doctype html><html lang="en"><title>Private page</title><main><h1>Example</h1>' +
+        '<button id="sensitive-id"></button><img src="data:,"></main></html>');
+      return;
+    }
     if (req.url === '/cookie-consent.js') {
       res.writeHead(200, { 'Content-Type': 'text/javascript' });
       res.end(fs.readFileSync('widget.js'));
@@ -44,6 +50,19 @@ async function test() {
       assert.equal(await page.locator('#inventory-selected').innerText(), 'shop_session');
       assert.equal(await page.locator('#inventory-remove').isVisible(), false);
       assert.doesNotMatch(await page.locator('#inventory-view').textContent(), /127\.0\.0\.1|test-checkout|PRIVATE_VALUE/);
+      await page.locator('#view-accessibility').click();
+      await page.locator('#audit-target').fill('http://127.0.0.1:' + server.address().port + '/accessibility?token=secret');
+      await page.locator('#audit-form [value=narrow]').check();
+      await page.locator('#audit-run').click();
+      await page.locator('#audit-result[data-source=local]').waitFor();
+      assert.match(await page.locator('#audit-scope').innerText(), /390 × 844/);
+      assert.match(await page.locator('#audit-findings').textContent(), /button-name/);
+      assert.match(await page.locator('#audit-findings').textContent(), /image-alt/);
+      assert.doesNotMatch(await page.locator('#audit-result').textContent(), /secret|sensitive-id|127\.0\.0\.1|Private page/);
+      await page.locator('#audit-findings summary').first().click();
+      assert.match(await page.locator('#audit-findings code').first().innerText(), /^:root > :nth-child/);
+      await page.locator('#view-inventory').click();
+      assert.equal(await page.locator('#inventory-selected').innerText(), 'shop_session');
       await page.locator('#view-single').click();
       await page.locator('#client-current').click();
       assert.equal(await page.locator('#insight-source').innerText(), 'סריקה מקומית');
@@ -63,7 +82,7 @@ async function test() {
       assert.equal(await page.locator('.absent dd').innerText(), '1');
       assert.equal(await page.locator('.sheet table').last().locator('tbody tr').count(), 25);
       assert.doesNotMatch(await page.locator('.sheet').innerText(), /127\.0\.0\.1|test-checkout|before\.json|shop_session|PRIVATE_VALUE/);
-      console.log('PASS portable scanner, isolated visitor, private inventory, 25 steps and Hebrew client comparison');
+      console.log('PASS portable scanner, private inventory, accessibility check, 25 steps and Hebrew client comparison');
     } finally {
       await browser.close();
     }

@@ -1,8 +1,10 @@
 # Web Compliance Prompts — רואים, מתאימים ומתקינים
 
+## [פתיחת האתר בעברית](https://ward3107.github.io/web-compliance-prompts/?ui=he) · [Open the live website in English](https://ward3107.github.io/web-compliance-prompts/)
+
 **ללא CLI, ללא חשבון וללא חבילות תוכנה אצל הלקוח.**
 
-[לפתיחת ההתנסות](https://ward3107.github.io/web-compliance-prompts/) · [הכנת חבילה לאתר](https://ward3107.github.io/web-compliance-prompts/start.html) · [הורדת הסטודיו למחשב](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [חיבור לעוזר קוד](https://ward3107.github.io/web-compliance-prompts/connect.html) · [English](README.md)
+[הכנת חבילה לאתר](https://ward3107.github.io/web-compliance-prompts/start.html?ui=he) · [הורדת הסטודיו למחשב](https://ward3107.github.io/web-compliance-prompts/web-compliance-studio.zip) · [חיבור לעוזר קוד](https://ward3107.github.io/web-compliance-prompts/connect.html?ui=he) · [English guide](README.md)
 
 כלי בדפדפן לבאנר עוגיות, טיוטות מסמכים ופרומפטים לפיתוח. הבאנר, הממשק ומייצא ה־ZIP בנויים ב־HTML, CSS ו־JavaScript רגילים, **ללא ספריות חיצוניות בזמן השימוש**. אין צורך ב־React, ב־npm, ב־CDN או במפתח API. כלי הבדיקות נמצאים בצד הפיתוח בלבד.
 
@@ -57,6 +59,8 @@
 אפשר לפתוח **צפייה בדוח לדוגמה** כבר בדף הבית. אחרי סריקה בחרו **דוח ללקוח** כדי לראות גרף בקשות לפי שלב, פירוט לכל ספק ורשימת פעולות לפי הממצאים. אפשר להוסיף שם פרויקט ולבחור **הדפסה / PDF** בעברית או באנגלית. שם הפרויקט והסימונים נשמרים רק בלשונית הנוכחית ואינם נכללים בקובץ JSON.
 
 בחרו **מיפוי עוגיות והכנת מדיניות** והזינו שמות בלבד. בסורק למחשב אפשר לסמן מראש **איסוף שמות עוגיות למיפוי מקומי**. המילון המקומי מבוסס על 2,302 רשומות מ־[Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database/tree/f4c74cb948703ec7392f541c75812b6ed97a3512) ברישיון Apache 2.0. ודאו מי הספק, מה המטרה והקטגוריה וכמה זמן נשמרת כל עוגייה. הסתירו מזהים בשם לפרסום ואשרו את הפרטים לפני יצוא טיוטת HTML או PDF לבדיקה משפטית. שמרו את קובץ המיפוי הפרטי בנפרד מדוח הסריקה.
+
+בחרו **דוח נגישות לדוגמה** בדף הבית או **בדיקת נגישות** בסורק למחשב. בדקו עמוד מורשה בתצוגת מחשב ובמסך צר. עברו על הממצאים לפי חומרה, אתרו רכיבים בכלי המפתחים ובצעו את הבדיקות הידניות. אפשר לפתוח את דוח הנגישות כקובץ JSON בסטודיו ולהדפיס ללקוח בעברית או באנגלית. הבדיקה האוטומטית עם [axe-core](https://github.com/dequelabs/axe-core/tree/v4.14.1) אינה אישור עמידה בתקן.
 
 בחבילה הניידת למחשבי Windows, Mac או Linux חלצו את התיקייה ופתחו את **Open Scanner**. נדרש Chrome או Edge מותקן, ובלינוקס אפשר גם Chromium. החבילות אינן חתומות. אין צורך להתקין Node.js בנפרד.
 

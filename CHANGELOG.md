@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — accessibility checks
+
+- Check a single authorized page with axe-core in an isolated desktop browser or from the CLI. Choose a desktop or narrow viewport.
+- Prioritize findings by impact, locate examples on the device and review ambiguous results separately. Keep page URLs, text, HTML and element locations out of shared files.
+- Open accessibility JSON locally in the hosted or offline studio and print a Hebrew or English client report with manual checks.
+
 ## Unreleased — cookie inventory and policy drafts
 
 - Collect names with an explicit desktop opt-in or enter them manually in either studio. Keep private inventories separate from aggregate reports.

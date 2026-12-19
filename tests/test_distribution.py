@@ -30,6 +30,7 @@ class DistributionTests(unittest.TestCase):
             output = build(directory)
             name = 'web-compliance-scanner.zip'
             inventory = ['cookie-inventory.js', 'cookie-database.js', 'scan-inventory.js', 'scan-inventory.css']
+            accessibility = ['accessibility-report.js', 'scan-accessibility.js', 'scan-accessibility.css']
             shared = json.loads((output / 'toolkit.json').read_text())['files']
             self.assertNotIn('docs/site/cookie-database.js', list(shared))
             self.assertIn('scripts/import_cookie_database.py', list(shared))
@@ -38,15 +39,15 @@ class DistributionTests(unittest.TestCase):
                 self.assertIn(b'scan.html', studio.read('START-HERE.html'))
                 self.assertIn(name, studio.read('scan.html').decode())
                 self.assertEqual(studio.read('scan-compare.js'), (ROOT / 'docs/site/scan-compare.js').read_bytes())
-                for asset in ['studio-shell.css', 'scan-client.js', 'scan-client.css', *inventory]:
+                for asset in ['studio-shell.css', 'scan-client.js', 'scan-client.css', *inventory, *accessibility]:
                     self.assertEqual(studio.read(asset), (ROOT / 'docs/site' / asset).read_bytes())
             with zipfile.ZipFile(output / name) as scanner:
                 self.assertIsNone(scanner.testzip())
-                for asset in inventory:
+                for asset in inventory + accessibility:
                     self.assertEqual(scanner.read('docs/site/' + asset), (ROOT / 'docs/site' / asset).read_bytes())
                 self.assertEqual(json.loads(scanner.read('package.json'))['scripts']['scan:studio'],
                                  'node scripts/scan-studio.cjs')
-                for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'scripts/verify-consent.cjs', 'docs/site/scan-report.js',
+                for path in ['scripts/scan-accessibility.cjs', 'scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'scripts/verify-consent.cjs', 'docs/site/scan-report.js',
                              'docs/site/scan.html', 'docs/site/ui-language.js', 'docs/site/scan.js', 'docs/site/scan-flow.js',
                              'docs/site/scan-compare.js',
                              'docs/site/scan-client.js', 'docs/site/scan-client.css',
