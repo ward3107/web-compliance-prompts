@@ -12,7 +12,7 @@ async function test() {
       res.end(fs.readFileSync('widget.js'));
       return;
     }
-    res.writeHead(200, { 'Content-Type': 'text/html' });
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': 'shop_session=PRIVATE_VALUE; Path=/; HttpOnly' });
     res.end('<!doctype html><body><script src="/cookie-consent.js"></script>' +
       '<button type="button" class="wct-preferences" id="wct-preferences">Preferences</button>' +
       '<script>CookieConsent.init({language:"en",privacyPolicyUrl:"/privacy"});' +
@@ -27,6 +27,8 @@ async function test() {
       await page.locator('#advanced').check();
       await page.locator('#pages').fill('/shop');
       await page.locator('#checkout').fill('/test-checkout');
+      assert.equal(await page.locator('#collect-cookies').isChecked(), false);
+      await page.locator('#collect-cookies').check();
       await page.locator('#run').click();
       await page.locator('#progress').waitFor();
       await page.locator('#report[data-mode=local]').waitFor({ timeout: 145000 });
@@ -35,12 +37,19 @@ async function test() {
       assert.match(await page.locator('#result').innerText(), /No issues observed/);
       await page.locator('[data-ui-language=he]').click();
       assert.match(await page.locator('#flow').innerText(), /תשלום · אישור הכול עם GPC/);
-      assert.doesNotMatch(await page.locator('#report').innerText(), /127\.0\.0\.1|test-checkout/);
+      assert.doesNotMatch(await page.locator('#report').innerText(), /127\.0\.0\.1|test-checkout|shop_session|PRIVATE_VALUE/);
+      await page.locator('#inventory-current').click();
+      await page.locator('#library-count:not(:empty)').waitFor({ state: 'attached' });
+      assert.equal(await page.locator('#inventory-total').innerText(), '1');
+      assert.equal(await page.locator('#inventory-selected').innerText(), 'shop_session');
+      assert.equal(await page.locator('#inventory-remove').isVisible(), false);
+      assert.doesNotMatch(await page.locator('#inventory-view').textContent(), /127\.0\.0\.1|test-checkout|PRIVATE_VALUE/);
+      await page.locator('#view-single').click();
       await page.locator('#client-current').click();
       assert.equal(await page.locator('#insight-source').innerText(), 'סריקה מקומית');
       assert.equal(await page.locator('#insight-steps .step').count(), 25);
       assert.equal(await page.locator('#insight-bars .column').count(), 6);
-      assert.doesNotMatch(await page.locator('#insights').textContent(), /127\.0\.0\.1|test-checkout/);
+      assert.doesNotMatch(await page.locator('#insights').textContent(), /127\.0\.0\.1|test-checkout|shop_session|PRIVATE_VALUE/);
       await page.locator('#insight-compare').click();
       const before = await page.evaluate(() => ScanReport.flowReport({ schema: 3, phase: 'consent_flow',
         pages: 1, checkout: true, expected: null, stopped: null, observationMs: 3000,
@@ -53,8 +62,8 @@ async function test() {
       await page.locator('#client-save').waitFor();
       assert.equal(await page.locator('.absent dd').innerText(), '1');
       assert.equal(await page.locator('.sheet table').last().locator('tbody tr').count(), 25);
-      assert.doesNotMatch(await page.locator('.sheet').innerText(), /127\.0\.0\.1|test-checkout|before\.json/);
-      console.log('PASS portable scanner, isolated visitor, 25 steps and Hebrew client comparison');
+      assert.doesNotMatch(await page.locator('.sheet').innerText(), /127\.0\.0\.1|test-checkout|before\.json|shop_session|PRIVATE_VALUE/);
+      console.log('PASS portable scanner, isolated visitor, private inventory, 25 steps and Hebrew client comparison');
     } finally {
       await browser.close();
     }

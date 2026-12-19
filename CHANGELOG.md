@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — cookie inventory and policy drafts
+
+- Collect names with an explicit desktop opt-in or enter them manually in either studio. Keep private inventories separate from aggregate reports.
+- Search 2,302 local Open Cookie Database entries, review possible providers and edit the public name, category, purpose and retention. Reconfirm entries after reopening a private file.
+- Prepare an English or Hebrew cookie policy draft for legal review and export it as standalone HTML or print to PDF.
+
 ## Unreleased — studio and client reports
 
 - Start a banner or check an existing installation from the homepage. Preview a client report and carry the selected interface language into the scanner.

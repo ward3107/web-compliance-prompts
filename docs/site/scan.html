@@ -7,11 +7,14 @@
   <link rel="stylesheet" href="studio-shell.css">
   <link rel="stylesheet" href="scan.css">
   <link rel="stylesheet" href="scan-client.css">
+  <link rel="stylesheet" href="scan-inventory.css">
   <script src="ui-language.js"></script>
   <script src="scan-report.js" defer></script>
   <script src="scan-flow.js" defer></script>
   <script src="scan-compare.js" defer></script>
   <script src="scan-client.js" defer></script>
+  <script src="cookie-inventory.js" defer></script>
+  <script src="scan-inventory.js" defer></script>
   <script src="scan.js" defer></script>
 </head>
 <body class="studio-surface scanner">
@@ -25,6 +28,7 @@
     <button type="button" id="view-single" aria-pressed="true" aria-controls="single-view" data-he="דוח סריקה">Scan report</button>
     <button type="button" id="view-client" aria-pressed="false" aria-controls="insights" data-he="דוח ללקוח">Client report</button>
     <button type="button" id="view-pair" aria-pressed="false" aria-controls="compare-view" data-he="השוואת סריקות">Compare scans</button>
+    <button type="button" id="view-inventory" aria-pressed="false" aria-controls="inventory-view" data-he="מיפוי עוגיות">Cookie inventory</button>
   </div>
   <div class="intro" id="single-intro">
     <h1 data-he="מה משתנה עם הבחירה בבאנר?">What changes with consent?</h1>
@@ -58,6 +62,10 @@
             <button id="remove-manifest" class="plain" type="button" hidden data-he="הסרת הקובץ">Remove file</button>
           </div>
         </div>
+        <label class="confirm" for="collect-cookies"><input id="collect-cookies" type="checkbox" aria-describedby="collect-note">
+          <span data-he="איסוף שמות עוגיות למיפוי מקומי">Collect cookie names for local review</span>
+        </label>
+        <p class="small" id="collect-note" data-he="שמות עלולים לכלול מזהים. הם יוצגו רק במיפוי הנפרד, ללא ערכים. קובץ הסריקה ימשיך לכלול ספירות בלבד.">Names can include identifiers. They appear in a separate inventory without values. Scan JSON keeps counts only.</p>
         <button id="run" class="primary" type="submit">Scan page</button>
         <progress hidden id="progress" aria-label="Scan progress" data-he-label="התקדמות הבדיקה"></progress>
       </form>
@@ -119,6 +127,7 @@ npm run scan:studio</pre>
         <h3 data-he="מה כדאי לבדוק">What to check next</h3>
         <ul id="actions"></ul>
         <div class="exports" id="exports">
+          <button type="button" id="inventory-current" hidden data-he="בדיקת העוגיות שנאספו">Review collected cookies</button>
           <button type="button" id="client-current" data-he="פתיחת דוח ללקוח">View client report</button>
           <button type="button" id="compare-current" data-he="השוואה לסריקה קודמת">Compare with earlier scan</button>
           <button type="button" id="save" data-he="שמירת JSON">Save JSON</button>
@@ -177,10 +186,118 @@ npm run scan:studio</pre>
       <div id="insight-steps"></div>
     </details>
     <div id="insight-manage" hidden>
+      <button type="button" id="insight-inventory" data-he="מיפוי עוגיות">Cookie inventory</button>
       <button type="button" id="insight-compare" data-he="השוואה לסריקה קודמת">Compare with earlier scan</button>
       <button type="button" id="insight-clear" class="plain" data-he="ניקוי הסריקה">Clear scan</button>
     </div>
     <p id="insight-limit" class="muted" data-he="הספירה כוללת ניסיונות שליחה גם כשהבקשה נחסמה. נתון השיא כולל את כל העוגיות שנמצאו בשלב אחד, גם ללא זיהוי ספק. ייתכן שמעקב מאוחר או בצד השרת לא זוהה. הדוח אינו אישור לעמידה בדרישות החוק.">Counts include attempted requests, even when blocked. Peak counts cover all cookies in a single step, including unrecognized cookies. Delayed and server-side activity can go undetected. This report cannot establish legal compliance.</p>
+  </section>
+  <section id="inventory-view" aria-labelledby="inventory-title" hidden>
+    <div class="inv-heading">
+      <div>
+        <h1 id="inventory-title" tabindex="-1" data-he="מיפוי עוגיות">Cookie inventory</h1>
+        <p data-he="בדקו מה עושה כל עוגייה והכינו טיוטת מדיניות לאתר.">Check what each cookie does and prepare a policy draft for your site.</p>
+      </div>
+      <div class="inv-actions">
+        <input id="inventory-file" type="file" accept=".json,application/json" hidden>
+        <button type="button" id="inventory-open" data-he="פתיחת מיפוי">Open inventory</button>
+        <button type="button" id="inventory-save" class="button" disabled data-he="שמירת מיפוי פרטי">Save private inventory</button>
+      </div>
+    </div>
+    <div class="inv-overview">
+      <div class="inv-progress">
+        <svg aria-hidden="true" viewBox="0 0 50 50"><circle cx="25" cy="25" r="21"/><circle id="inventory-ring" pathLength="100" cx="25" cy="25" r="21" stroke-dasharray="0 100"/><path d="m16 25 6 6 12-13"/></svg>
+        <div><h2 id="inventory-stage"></h2><p id="inventory-origin"></p></div>
+      </div>
+      <div class="inv-counts" aria-live="polite">
+        <div><b id="inventory-total">0</b><span data-he="שמות שונים">Unique names</span></div>
+        <div><b id="inventory-pending">0</b><span data-he="לבדיקה">To review</span></div>
+        <div><b id="inventory-verified">0</b><span data-he="אושרו">Confirmed</span></div>
+      </div>
+    </div>
+    <p role="status" id="inventory-status"></p>
+    <p id="inventory-warning" hidden></p>
+    <div class="inv-layout">
+      <section class="inv-card">
+        <h2 data-he="רשימת העוגיות">Your cookies</h2>
+        <form id="inventory-add" autocomplete="off">
+          <label for="inventory-names" data-he="שם אחד בכל שורה, בלי ערכים">One name per line, without values</label>
+          <textarea id="inventory-names" dir="ltr" maxlength="13000" rows="3" placeholder="_ga&#10;_fbp&#10;shop_session" spellcheck="false" required></textarea>
+          <div class="inv-actions">
+            <button type="submit" class="button" data-he="הוספת שמות">Add names</button>
+            <button type="button" class="plain" id="inventory-clear" data-he="ניקוי המיפוי">Clear inventory</button>
+          </div>
+        </form>
+        <div id="inventory-list" role="group" aria-label="Cookies to review" data-he-label="עוגיות לבדיקה"></div>
+        <p class="small" id="inventory-help" data-he="אפשר להוסיף עד 100 שמות. בסורק למחשב סמנו איסוף שמות לפני הסריקה. קובץ דוח רגיל מכיל ספירות בלבד.">Add up to 100 names. On desktop, enable name collection before scanning. A standard scan file contains counts only.</p>
+      </section>
+      <div class="inv-work">
+        <section class="inv-card" id="inventory-editor" hidden>
+          <div class="inv-row">
+            <h2 tabindex="-1" id="inventory-selected" dir="ltr" data-no-translate></h2>
+            <button type="button" id="inventory-remove" class="plain" data-he="הסרה מהרשימה">Remove from list</button>
+          </div>
+          <div id="inventory-matches"></div>
+          <form id="cookie-review" autocomplete="off">
+            <div class="inv-fields">
+              <div>
+                <label for="cookie-label" data-he="שם לפרסום או תחילית עם כוכבית">Public name or prefix ending in *</label>
+                <input id="cookie-label" dir="ltr" maxlength="128" required spellcheck="false">
+              </div>
+              <div>
+                <label for="cookie-provider" data-he="ספק">Provider</label>
+                <input id="cookie-provider" dir="auto" maxlength="100" required>
+              </div>
+              <div>
+                <label for="cookie-category" data-he="קטגוריה">Category</label>
+                <select id="cookie-category" required></select>
+              </div>
+              <div>
+                <label for="cookie-retention" data-he="משך השמירה בפועל">Actual retention period</label>
+                <input id="cookie-retention" dir="auto" maxlength="120" required>
+              </div>
+            </div>
+            <label for="cookie-purpose" data-he="למה האתר משתמש בעוגייה?">Why does this site use it?</label>
+            <textarea id="cookie-purpose" dir="auto" rows="3" maxlength="800" required></textarea>
+            <p class="small" data-he="בדקו את הפרטים מול ההתקנה והספק. שמות זהים מכל הדפים מאוחדים. הסתירו מזהים בשם לפרסום באמצעות כוכבית.">Verify these details against the installation and provider. Identical names are grouped across pages. Use * to hide identifiers in the public name.</p>
+            <button type="submit" id="cookie-confirm" class="button" data-he="בדקתי ואני מאשר את הפרטים">Confirm verified details</button>
+          </form>
+        </section>
+        <details class="inv-card" id="cookie-library" open>
+          <summary><span data-he="מילון העוגיות">Cookie reference</span><span id="library-count" role="status" dir="ltr"></span></summary>
+          <p class="small" data-he="המידע במאגר הוא נקודת מוצא לבדיקה. התאמה לפי שם לבדה אינה מעידה על השימוש באתר. כוכבית מסמנת תחילית.">Use this reference as a starting point. A matching name alone cannot establish how your site uses a cookie. An asterisk marks a prefix.</p>
+          <label for="cookie-search" data-he="חיפוש לפי שם עוגייה או ספק">Search by cookie or provider</label>
+          <input type="search" id="cookie-search" placeholder="_ga, Facebook, Microsoft…" dir="auto" autocomplete="off" spellcheck="false" maxlength="100">
+          <div id="library-results" tabindex="0" role="region" aria-label="Reference results" data-he-label="תוצאות חיפוש במילון"></div>
+          <button type="button" id="library-more" hidden data-he="הצגת תוצאות נוספות">Show more results</button>
+          <details id="library-license"><summary lang="en">Open Cookie Database · Apache 2.0</summary><pre dir="ltr" lang="en" tabindex="0"></pre></details>
+        </details>
+      </div>
+    </div>
+    <section class="inv-card" id="policy-settings">
+      <h2 data-he="טיוטת מדיניות עוגיות">Cookie policy draft</h2>
+      <p class="small" data-he="הטיוטה תכלול את הפרטים שאישרתם בלבד. בדקו גם עוגיות שלא נצפו בסריקה, אחסון מקומי ופעילות בצד השרת. נדרשת בדיקה משפטית לפני פרסום.">The draft uses only details you confirm. Check for missed cookies, local storage and server-side activity. Get legal review before publication.</p>
+      <form id="cookie-policy" autocomplete="off">
+        <div class="inv-fields">
+          <div><label for="policy-site" data-he="שם האתר או העסק">Site or business name</label><input id="policy-site" dir="auto" maxlength="100" required></div>
+          <div><label for="policy-contact" data-he="יצירת קשר בנושאי פרטיות">Privacy contact</label><input id="policy-contact" dir="auto" maxlength="160" required></div>
+        </div>
+        <label for="policy-choices" data-he="כיצד משנים או מבטלים הסכמה באתר?">How can a visitor change or withdraw consent on this site?</label>
+        <textarea id="policy-choices" dir="auto" rows="2" maxlength="600" required></textarea>
+        <div class="inv-actions">
+          <button id="policy-create" class="button" type="submit" disabled data-he="הכנת טיוטה">Prepare draft</button>
+          <span id="policy-guidance"></span>
+        </div>
+      </form>
+    </section>
+    <section class="inv-card" id="policy-preview" hidden>
+      <div class="inv-actions">
+        <button type="button" id="policy-save" class="button" data-he="שמירת הטיוטה כקובץ HTML">Save HTML draft</button>
+        <button type="button" id="policy-print" data-he="הדפסה / PDF">Print / PDF</button>
+      </div>
+      <article id="policy-paper" tabindex="-1" data-no-translate></article>
+    </section>
+    <p class="small inv-privacy" data-he="המיפוי נשאר בלשונית ונמחק ברענון או בהחלפת הסריקה. קובץ המיפוי הפרטי כולל את השמות המקוריים ואת העריכות. שמרו אותו במקום בטוח. בפתיחה חוזרת נדרש אישור מחדש.">Work stays in this tab until reload or a change of scan. The private inventory file includes original names and edits. Keep it safe. Reconfirm entries after reopening.</p>
   </section>
   <div class="intro" id="compare-intro" hidden>
     <h1 data-he="מה השתנה אחרי התיקון?">What changed after the fix?</h1>

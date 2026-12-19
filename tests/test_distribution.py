@@ -29,15 +29,21 @@ class DistributionTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             output = build(directory)
             name = 'web-compliance-scanner.zip'
+            inventory = ['cookie-inventory.js', 'cookie-database.js', 'scan-inventory.js', 'scan-inventory.css']
+            shared = json.loads((output / 'toolkit.json').read_text())['files']
+            self.assertNotIn('docs/site/cookie-database.js', list(shared))
+            self.assertIn('scripts/import_cookie_database.py', list(shared))
             with zipfile.ZipFile(output / 'web-compliance-studio.zip') as studio:
                 self.assertEqual(studio.read(name), (output / name).read_bytes())
                 self.assertIn(b'scan.html', studio.read('START-HERE.html'))
                 self.assertIn(name, studio.read('scan.html').decode())
                 self.assertEqual(studio.read('scan-compare.js'), (ROOT / 'docs/site/scan-compare.js').read_bytes())
-                for asset in ['studio-shell.css', 'scan-client.js', 'scan-client.css']:
+                for asset in ['studio-shell.css', 'scan-client.js', 'scan-client.css', *inventory]:
                     self.assertEqual(studio.read(asset), (ROOT / 'docs/site' / asset).read_bytes())
             with zipfile.ZipFile(output / name) as scanner:
                 self.assertIsNone(scanner.testzip())
+                for asset in inventory:
+                    self.assertEqual(scanner.read('docs/site/' + asset), (ROOT / 'docs/site' / asset).read_bytes())
                 self.assertEqual(json.loads(scanner.read('package.json'))['scripts']['scan:studio'],
                                  'node scripts/scan-studio.cjs')
                 for path in ['scripts/scan-consent.cjs', 'scripts/scan-studio.cjs', 'scripts/verify-consent.cjs', 'docs/site/scan-report.js',

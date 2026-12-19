@@ -4,6 +4,8 @@ The last step of `start.html` offers deterministic Hebrew drafts for projects wh
 
 ## Facts and review
 
+For a separate English or Hebrew cookie policy draft, open the [cookie inventory](SCANNER.md#review-cookies-and-draft-a-policy) in the scanner. It uses manually confirmed cookie details and site instructions. Its private inventory stays separate from the guided project, installation files and legal packet. The scanner draft requires legal review before publication.
+
 The optional details form collects business identity, data flows, purposes, recipients, countries, retention, actual security, account/content rules and transaction-specific fulfillment/cancellation information. Blank values become named completion markers. No retention period, supplier country, transfer safeguard, security measure, universal cancellation deadline, liability cap or lawyer approval is invented. Some clauses deliberately remain review instructions until a professional establishes their applicability.
 
 The engine uses its own conservative draft text, not the older prompt templates' hardcoded assertions. References for the review checklist include the [Privacy Protection Authority's notification guidance](https://www.gov.il/BlobFolder/legalinfo/duty_to_notify/he/notify13.pdf) and a [government consumer guide](https://www.gov.il/BlobFolder/generalpage/information-olim-consumerism/he/smart-consumerism-he.pdf). They are reference material, not a complete or lawyer-reviewed statement of applicable law. Existing jurisdiction packs remain unsigned. Contract terms, transaction-specific rights and special cases require qualified review; the application never marks a document approved.

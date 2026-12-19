@@ -87,6 +87,7 @@ To remove the universal integration, remove the snippet and its four files. For 
 | Other templates | Implementation prompts, **not automatically installed features** |
 | WordPress adapter | Banner, persistent preferences button and administrator settings; no automatic policy-page publishing |
 | Local scanner and report viewer | Enter a URL on the desktop, check an authorized page before and after consent changes and open aggregate JSON reports in the online or offline studio |
+| Cookie inventory | Review names against a local reference, confirm their actual use and prepare a cookie policy draft in English or Hebrew |
 | Automatic blocking of independent plugins, billing, monitoring, lawyer booking | **Not implemented** |
 | Legal approval or accessibility certification | **Not provided** |
 
@@ -160,6 +161,8 @@ Choose **Check a site** on the studio homepage to open a saved JSON report or do
 
 Choose **Preview a client report** to see a labeled example. After a scan, **Client report** shows the requests at each step, provider details and a checklist based on the findings. Add an optional project name and choose **Print / PDF** to share the results in English or Hebrew. The name and checklist stay in the current tab and are excluded from the saved JSON.
 
+Choose **Review cookies and draft a policy** to enter names manually. On desktop you can opt into **Collect cookie names for local review** before scanning. Use the [inventory guide](docs/SCANNER.md#review-cookies-and-draft-a-policy) to check the provider, category, purpose and retention, mask identifiers and prepare an HTML or printable draft for legal review. Keep the separate private inventory JSON on your device.
+
 Use a trusted site you own or have permission to test. For a portable build, extract the complete Windows x64, macOS Apple Silicon or Intel, or Linux x64 ZIP and open **Open Scanner**. It uses installed Chrome or Edge, with Chromium also supported on Linux. The builds include a runtime and are unsigned. See the [scanner guide](docs/SCANNER.md) for installation details.
 
 For the source ZIP or checkout, run these commands with Node.js 22+ installed.
@@ -219,7 +222,9 @@ To update Python build dependencies, edit `requirements.in`, then run `python -m
 
 ## License
 
-[MIT](LICENSE). No warranty; legal review remains pending.
+[MIT](LICENSE). No warranty. Legal review remains pending.
+
+The inventory includes 2,302 entries from the [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database/tree/f4c74cb948703ec7392f541c75812b6ed97a3512) under Apache 2.0. The local snapshot includes its notice, modifications and license. To verify it, check out the linked revision and run `python scripts/import_cookie_database.py /path/to/Open-Cookie-Database --check`. Omit `--check` to recreate the snapshot from those pinned files. The scanner loads the reference on demand without contacting the upstream project.
 
 Dependency maintenance uses one weekly grouped version-update PR per ecosystem (Python, npm and GitHub Actions), with one open version PR per ecosystem. Security fixes are grouped separately and are not delayed by that version-update limit. All updates require passing checks and review; there is no automatic merge. Enable automatic deletion of merged branches in repository settings.
 

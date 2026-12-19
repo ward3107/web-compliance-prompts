@@ -25,6 +25,8 @@ SOURCES = (
     'scripts/scan-studio.cjs', 'scripts/desktop-scanner.cjs', 'docs/site/scan.html',
     'docs/site/scan.js', 'docs/site/scan-flow.js', 'docs/site/scan-compare.js', 'docs/site/scan-report.js',
     'docs/site/scan-client.js', 'docs/site/scan-client.css',
+    'docs/site/cookie-inventory.js', 'docs/site/cookie-database.js',
+    'docs/site/scan-inventory.js', 'docs/site/scan-inventory.css',
     'docs/site/studio-shell.css', 'docs/site/scan.css', 'docs/site/ui-language.js',
 )
 WINDOWS = r"""@echo off
@@ -121,6 +123,7 @@ This build is unsigned. Follow your organization's software policies.
 הגרסה אינה חתומה. פעלו לפי הנחיות האבטחה של הארגון.
 
 Scanner guide · app/docs/SCANNER.md
+Open Cookie Database · Apache 2.0 · app/docs/site/cookie-database.js
 Node.js {NODE} · app/runtime/LICENSE
 Playwright {lock['packages']['node_modules/playwright']['version']} · app/node_modules/playwright/LICENSE
 """

@@ -68,6 +68,7 @@ async function main(){
           'assert "California" in z.read("drafts/cookie-banner.md").decode()',
           'assert "toolkit/skills/web-compliance/templates/privacy-policy.md" in z.namelist()',
           'assert "toolkit/LICENSE" in z.namelist()',
+          'assert z.read("toolkit/docs/site/cookie-database.js") == pathlib.Path("docs/site/cookie-database.js").read_bytes()',
           'z.extractall(sys.argv[2])'
         ].join('\n'),archive,extracted],{stdio:'pipe'});
         execFileSync('python',[path.join(extracted,'toolkit/scripts/generate.py'),'--profile',path.join(extracted,'project-profile.json'),'--artifact','cookie-banner','--output',path.join(extracted,'regenerated.md')],{stdio:'pipe'});

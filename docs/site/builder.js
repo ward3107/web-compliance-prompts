@@ -109,7 +109,8 @@
     event.preventDefault(); if(!check())return;
     try {
       var p=profile(), files={}, cfg=config();
-      Object.keys(data.files).forEach(function(path){files['toolkit/'+path]=data.files[path];});
+      var sources=Object.assign({},data.files,ToolkitSource.extras);
+      Object.keys(sources).forEach(function(path){files['toolkit/'+path]=sources[path];});
       files['project-profile.json']=JSON.stringify(p,null,2); files['theme.css']=css()+studio.css(); files['consent-config.json']=JSON.stringify(cfg,null,2);
       files['cookie-consent.js']=data.files['widgets/cookie-consent/cookie-consent.js'];files['cookie-consent.css']=data.files['widgets/cookie-consent/cookie-consent.css'];
       files['install.js']='CookieConsent.init(Object.assign('+JSON.stringify(cfg).replace(/</g,'\\u003c')+', {onChange: function(consent) { window.dispatchEvent(new CustomEvent("compliance:consent", {detail:consent})); }}));var button=document.getElementById("wct-preferences");if(button)button.addEventListener("click",function(){CookieConsent.show();});\n';

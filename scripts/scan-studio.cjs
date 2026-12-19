@@ -7,11 +7,14 @@ const path = require('node:path');
 const { chromium } = require('playwright');
 const { scanPage, targetUrl } = require('./scan-consent.cjs');
 const { verifyConsent } = require('./verify-consent.cjs');
+const { capture } = require('../docs/site/cookie-inventory.js');
 
 const origin = 'https://scan-studio.invalid';
 const assets = new Map([
   ['/scan.html', 'text/html'], ['/scan.css', 'text/css'], ['/scan.js', 'text/javascript'],
   ['/studio-shell.css', 'text/css'], ['/scan-client.css', 'text/css'], ['/scan-client.js', 'text/javascript'],
+  ['/cookie-database.js', 'text/javascript'], ['/cookie-inventory.js', 'text/javascript'],
+  ['/scan-inventory.css', 'text/css'], ['/scan-inventory.js', 'text/javascript'],
   ['/scan-report.js', 'text/javascript'], ['/scan-flow.js', 'text/javascript'],
   ['/scan-compare.js', 'text/javascript'], ['/ui-language.js', 'text/javascript']
 ]);
@@ -34,23 +37,33 @@ async function openStudio(browser, visitorOptions = {}) {
   let busy = false;
   let worker;
   page.on('close', () => { if (worker) void worker.close(); });
-  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null, extra = null) => {
+  await page.exposeBinding('runConsentScan', async ({ frame }, value, verify = false, expected = null, extra = null, collect = false) => {
     const source = new URL(frame.url());
     if (frame !== page.mainFrame() || source.origin !== origin || source.pathname !== '/scan.html' ||
-        busy || typeof value !== 'string' || value.length > 2048 || typeof verify !== 'boolean') return null;
+        busy || typeof value !== 'string' || value.length > 2048 || typeof verify !== 'boolean' ||
+        typeof collect !== 'boolean') return null;
     busy = true;
     try {
       const target = targetUrl(value);
       worker = await chromium.launch(visitorOptions);
       if (page.isClosed()) return null;
-      if (verify) return await verifyConsent(worker, target, {
-        expected, advanced: extra !== null, pages: extra?.pages, checkout: extra?.checkout,
-        onProgress: (step, total) => page.evaluate(([step, total]) => {
-          window.dispatchEvent(new CustomEvent('scan:progress', { detail: { step, total } }));
-        }, [step, total])
-      });
-      const visitor = await worker.newPage({ acceptDownloads: false });
-      return await scanPage(visitor, target);
+      const inventory = collect ? capture() : null;
+      let report;
+      if (verify) {
+        report = await verifyConsent(worker, target, {
+          expected, advanced: extra !== null, pages: extra?.pages, checkout: extra?.checkout,
+          onCookieNames: inventory?.observe,
+          onProgress: (step, total) => page.evaluate(([step, total]) => {
+            window.dispatchEvent(new CustomEvent('scan:progress', { detail: { step, total } }));
+          }, [step, total])
+        });
+      } else {
+        const visitor = await worker.newPage({ acceptDownloads: false });
+        report = await scanPage(visitor, target, undefined, inventory?.observe);
+      }
+      if (!inventory) return report;
+      // Never carry a partial or redirected inventory into a policy draft.
+      return { report, inventory: report.stopped || report.changedOrigin ? null : inventory.result() };
     } catch {
       // Do not pass a URL, a redirect token or browser diagnostics to the page.
       return null;
