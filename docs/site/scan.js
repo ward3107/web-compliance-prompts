@@ -8,19 +8,22 @@
   let busy = false;
   let message = '';
   const comparison = ScanCompare.setup(readReport, saveFile);
+  const inventory = ScanInventory.setup(saveFile);
   let view = 'single';
-  const fragments = { single: '', client: '#client', pair: '#compare' };
+  const fragments = { single: '', client: '#client', pair: '#compare', inventory: '#inventory' };
 
   function show(next) {
     view = next;
     $('single-view').hidden = $('single-intro').hidden = view !== 'single';
     $('compare-view').hidden = $('compare-intro').hidden = view !== 'pair';
     $('insights').hidden = view !== 'client';
+    $('inventory-view').hidden = view !== 'inventory';
     for (const name of Object.keys(fragments)) {
       $('view-' + name).setAttribute('aria-pressed', String(name === view));
     }
     if (view === 'pair') comparison.render();
     if (view === 'client') renderClient();
+    if (view === 'inventory') inventory.show();
     // Only the view name goes in the URL. Some file: viewers block replaceState.
     const url = new URL(location.href);
     url.hash = fragments[view];
@@ -144,6 +147,7 @@
 
   function display(data, source, previous = null) {
     ScanClient.reset();
+    inventory.reset();
     comparison.reset(data, previous);
     report = data;
     mode = source;
@@ -154,6 +158,7 @@
 
   function setBusy(value) {
     busy = value;
+    $('view-inventory').disabled = $('collect-cookies').disabled = value;
     for (const id of ['target', 'run', 'open', 'reset', 'file', 'verify', 'advanced', 'pages', 'checkout', 'manifest', 'remove-manifest', 'view-pair', 'view-client']) $(id).disabled = value;
     if (!value) $('progress').hidden = true;
     $('report').setAttribute('aria-busy', String(value));
@@ -169,7 +174,11 @@
     $('manifest').value = '';
     display(null, 'empty');
   }
-  $('target').addEventListener('input', clearOptions);
+  $('target').addEventListener('input', () => {
+    $('collect-cookies').checked = false;
+    clearOptions();
+  });
+  $('collect-cookies').addEventListener('change', () => display(null, 'empty'));
   $('verify').addEventListener('change', () => {
     if (!$('verify').checked) clearOptions();
     else display(null, 'empty');
@@ -228,8 +237,11 @@
         try { ScanReport.destinations(address, extra.pages, extra.checkout); }
         catch { status('paths'); return; }
       }
-      const result = ScanReport.validate(await window.runConsentScan(address, verify, expected, extra));
+      const collect = $('collect-cookies').checked;
+      const response = await window.runConsentScan(address, verify, expected, extra, collect);
+      const result = ScanReport.validate(collect ? response.report : response);
       display(result, 'local', previous);
+      if (collect) inventory.receive(response.inventory);
       $('report').focus();
     } catch {
       status('failed');
@@ -252,6 +264,7 @@
     const toClient = view === 'client';
     if (toClient) show('single');
     $('target').value = $('file').value = '';
+    $('collect-cookies').checked = false;
     clearOptions();
     setBusy(true);
     try {
@@ -267,12 +280,19 @@
   });
   function clearScan() {
     show('single');
+    $('collect-cookies').checked = false;
     $('target').value = $('file').value = '';
     clearOptions();
     $(desktop ? 'target' : 'open').focus();
   }
   $('reset').addEventListener('click', clearScan);
   $('insight-clear').addEventListener('click', clearScan);
+  for (const id of ['inventory-current', 'insight-inventory']) {
+    $(id).addEventListener('click', () => {
+      show('inventory');
+      $('inventory-title').focus();
+    });
+  }
   $('print').addEventListener('click', () => window.print());
   $('client-current').addEventListener('click', () => {
     show('client');

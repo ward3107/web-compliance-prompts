@@ -63,7 +63,7 @@ test('a redirect during observation discards the interrupted step and preserves 
     let url = start;
     const page = {
       setDefaultTimeout() {}, addInitScript() {}, on() {}, waitForTimeout() {},
-      url: () => url, goto: async () => ({ ok: () => true }),
+      url: () => url, goto: async () => ({ ok: () => true, request: () => ({ url: () => start, redirectedFrom: () => null }) }),
       locator: () => ({
         evaluateAll() {
           if (redirect) url = 'https://other.invalid/';

@@ -48,6 +48,16 @@ Use a public staging checkout that works without an authenticated session or rea
 3. Open a provider to see when it appeared. Tick suggested actions to record work in this tab. A check mark does not verify a fix. Repeat the scan to confirm the result.
 4. Add an optional project name without sensitive details. **Print / PDF** includes that name, the checklist and all completed steps. Changing language preserves your edits. Clearing or replacing the scan, reloading or closing the tab discards them. The JSON contains only the original scan data.
 
+### Review cookies and draft a policy
+
+1. Open **Cookie inventory** in either studio or the desktop scanner. Enter one name per line, up to 100 unique names of 128 characters each. Omit values, headers and attributes. On desktop you can instead enable **Collect cookie names for local review** before the scan and then choose **Review collected cookies**. Regular scan JSON and the CLI retain aggregate counts only.
+2. Review every entry. Desktop collection combines names observed at the end of each step, including third-party cookies. Identical names across domains and paths count once. Verify any different uses separately. An interrupted scan, origin change or name limit blocks a draft from that scan. Clear it and supply a complete manual inventory or scan again.
+3. The local [Open Cookie Database](https://github.com/jkwakman/Open-Cookie-Database/tree/f4c74cb948703ec7392f541c75812b6ed97a3512) suggests exact, case-sensitive matches first, then the longest matching prefix. Check all candidate providers. **Use as a starting point** fills editable fields. Verify the actual provider, category, purpose and lifetime against the implementation and provider documentation. Some descriptions are in English. Review the public name and mask any identifying suffix, for example `_ga_*`. Confirm each entry.
+4. **Save private inventory** stores original names and edits locally in a separate unencrypted JSON file. Keep it private. **Open inventory** accepts up to 1 MiB and requires fresh confirmations. Save your work before replacing the inventory, changing scan settings, scanning again or leaving the page.
+5. Enter the site name, contact and instructions for changing or withdrawing consent. Choose **Prepare draft** and review the public names and wording. Changing a cookie revokes its confirmation. Changing site details clears the draft. Save standalone HTML or print to PDF with browser headers and footers off. Check missed cookies, other storage and server activity separately. Obtain legal review before publishing.
+
+The reference includes selected fields and wildcard flags from Open Cookie Database under Apache 2.0. The source, changes and license are available in **Cookie reference** and in the bundled `cookie-database.js`.
+
 ### Compare scans after a fix
 
 1. Choose **Save JSON** before changing the installation. Record the date, URL and page order separately. Repeat the scan after the fix. Keep the same mode, observation time, pages, checkout setting and expected tools. Both scans must finish without an origin change.
@@ -109,6 +119,16 @@ Exit code 0 means no issues observed in the selected checks, 1 means review find
 2. הגרף סופר בקשות שזוהו, כולל ניסיונות שהדפדפן חסם. בסריקות ארוכות מוצגים ששת השלבים עם מספר הבקשות הגבוה ביותר, לפי סדר הסריקה. בחרו **כל שלבי הסריקה** כדי לראות את כל השלבים שהושלמו. מספר העוגיות המרבי הוא הכמות הגדולה ביותר בשלב אחד, כולל עוגיות שלא שויכו לספק.
 3. פתחו כרטיס ספק כדי לראות מתי הופיע. אפשר לסמן פעולות שביצעתם בלשונית הנוכחית. כדי לאמת תיקון יש לסרוק שוב.
 4. אפשר להזין שם פרויקט ללא פרטים רגישים. **הדפסה / PDF** כוללת את השם, רשימת הפעולות וכל השלבים שהושלמו. השם והסימונים נשמרים במעבר בין שפות ונמחקים בניקוי הסריקה, בהחלפתה, ברענון הדף או בסגירת הלשונית. קובץ JSON כולל רק את נתוני הסריקה.
+
+### מיפוי עוגיות והכנת מדיניות
+
+1. בחרו **מיפוי עוגיות** בסטודיו או בסורק למחשב. הזינו שם אחד בכל שורה, עד 100 שמות שונים ועד 128 תווים לשם, ללא ערכים או כותרות. בסורק למחשב אפשר לסמן **איסוף שמות עוגיות למיפוי מקומי** לפני הסריקה ואז לבחור **בדיקת העוגיות שנאספו**. דוח הסריקה הרגיל ופלט שורת הפקודה כוללים ספירות בלבד.
+2. בסריקה מקומית הרשימה מאחדת שמות שנצפו בסוף כל שלב, כולל עוגיות צד שלישי. שמות זהים בדומיינים או בנתיבים שונים נספרים פעם אחת. בדקו אם הם משמשים למטרות שונות. אם הסריקה נקטעה, עברה למקור אחר או חרגה מהמגבלות, הכנת הטיוטה חסומה. סרקו שוב או נקו את המיפוי והזינו רשימה מלאה ידנית.
+3. המילון המקומי מחפש התאמה מדויקת לפי שם, כולל אותיות גדולות וקטנות, ואחר כך את התחילית הארוכה ביותר. אם מופיעים כמה ספקים, בדקו למי שייכת העוגייה. **מילוי לפי ההצעה** מעתיק פרטים לעריכה. בדקו את הספק, הקטגוריה, המטרה ומשך השמירה בפועל מול ההתקנה ותיעוד הספק. חלק מהתיאורים באנגלית. הסתירו מזהים בשם לפרסום בעזרת כוכבית, למשל `_ga_*`, ואשרו כל רשומה.
+4. **שמירת מיפוי פרטי** יוצרת קובץ JSON מקומי עם השמות המקוריים והעריכות. הקובץ אינו מוצפן. שמרו עליו לפני החלפת מיפוי, שינוי הגדרות סריקה, סריקה חוזרת או עזיבת הדף. **פתיחת מיפוי** מקבלת קובץ עד 1 מ״ב ומחייבת אישור מחדש.
+5. הזינו שם אתר או עסק, פרטי קשר והנחיות לשינוי או ביטול הסכמה. בחרו **הכנת טיוטה** ובדקו את השמות והניסוח. שינוי בפרטי עוגייה מבטל את אישורה. שינוי בפרטי האתר מוחק את הטיוטה. שמרו קובץ HTML עצמאי או הדפיסו ל־PDF ללא כותרות הדפדפן. בדקו בנפרד עוגיות שהסריקה החמיצה, אחסון אחר ופעילות בצד השרת. נדרשת בדיקה משפטית לפני פרסום.
+
+המקור, תיאור השינויים ורישיון Apache 2.0 של Open Cookie Database מופיעים ב**מילון העוגיות** ובקובץ `cookie-database.js` המצורף.
 
 ### השוואת סריקות אחרי תיקון
 

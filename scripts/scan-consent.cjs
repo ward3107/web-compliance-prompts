@@ -3,7 +3,7 @@
 
 const fs = require('node:fs');
 const { requestProvider, cookieProvider, manifest, destinations } = require('../docs/site/scan-report.js');
-const { verifyConsent } = require('./verify-consent.cjs');
+const { verifyConsent, crossedOrigin } = require('./verify-consent.cjs');
 
 function targetUrl(value) {
   const url = new URL(value);
@@ -13,7 +13,7 @@ function targetUrl(value) {
   return url;
 }
 
-async function scanPage(page, value, observationMs = 3000) {
+async function scanPage(page, value, observationMs = 3000, onCookieNames) {
   const url = targetUrl(value);
   const context = page.context();
   const counts = new Map();
@@ -23,23 +23,31 @@ async function scanPage(page, value, observationMs = 3000) {
     counts.get(provider)[type]++;
   }
   const onRequest = request => count(requestProvider(request.url()), 'requests');
+  let leftOrigin = false;
+  const onNavigation = frame => {
+    if (frame === page.mainFrame() && new URL(frame.url()).origin !== url.origin) leftOrigin = true;
+  };
   context.on('request', onRequest);
+  page.on('framenavigated', onNavigation);
   try {
     const response = await page.goto(url.href, { waitUntil: 'domcontentloaded', timeout: 30000 });
     if (!response?.ok()) throw new Error('Page unavailable');
     await page.waitForTimeout(observationMs);
     const jar = await context.cookies();
     for (const cookie of jar) count(cookieProvider(cookie.name), 'cookies');
+    const widgetVisible = await page.locator('.cc-root[role="dialog"] [data-cc="toggle"]').first().isVisible();
+    const changedOrigin = leftOrigin || crossedOrigin(response, url.origin) || new URL(page.url()).origin !== url.origin;
+    if (onCookieNames && !changedOrigin) onCookieNames(jar.map(cookie => cookie.name));
     return {
       phase: 'before_choice',
       observationMsAfterDOMContentLoaded: observationMs,
-      changedOrigin: new URL(page.url()).origin !== url.origin,
-      widgetVisible: await page.locator('.cc-root[role="dialog"] [data-cc="toggle"]').first().isVisible(),
+      changedOrigin, widgetVisible,
       totalCookies: jar.length,
       matches: [...counts.values()].sort((a, b) => a.provider.localeCompare(b.provider)),
       result: counts.size ? 'review_required' : 'no_known_signatures_observed'
     };
   } finally {
+    page.off('framenavigated', onNavigation);
     context.off('request', onRequest);
   }
 }

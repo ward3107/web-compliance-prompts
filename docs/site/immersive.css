@@ -65,7 +65,8 @@
 .report-icon i:nth-child(5) { height:54% }
 .report-invite h2 { margin:0 0 5px; font-size:1.33rem; font-weight:730 }
 .report-invite p { color:var(--muted); margin:0 }
-.report-link { flex:none; margin-inline-start:auto; color:#005f49; font-weight:680; text-decoration:none; padding:8px 0 }
+.report-shortcuts { margin-inline-start:auto; flex:none }
+.report-link { justify-content:space-between; color:#005f49; font-weight:680; text-decoration:none; padding:8px 0 }
 .report-link:lang(he) svg { transform:rotate(180deg) }
 .report-link:hover { text-decoration:underline }
 @media(max-width:1080px) {
@@ -84,7 +85,7 @@
   .edition-label::before { display:none }
   .product-stage { width:100%; max-width:700px; justify-self:center }
   .report-invite { display:grid; grid-template-columns:auto 1fr; gap:8px 16px; padding:20px }
-  .report-link { grid-column:2; margin-inline-start:0 }
+  .report-shortcuts { grid-column:2; margin-inline-start:0; justify-self:start }
 }
 @media(max-width:600px) {
   .hero-copy h1,.hero-copy h1:lang(he) { margin-bottom:15px; font-size:clamp(2.35rem,11vw,3.6rem) }
@@ -102,7 +103,7 @@
   #hero-preview { height:485px }
   .report-invite { grid-template-columns:1fr }
   .report-icon { width:46px; height:46px; padding:10px 6px }
-  .report-link { grid-column:auto }
+  .report-shortcuts { grid-column:auto }
 }
 @media(max-width:370px) {
   .stage-browser-bar { justify-content:center }

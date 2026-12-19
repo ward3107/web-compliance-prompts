@@ -234,7 +234,7 @@
       for (const id of ['choose-before', 'choose-after', 'make-report', 'clear-pair']) {
         $(id).disabled = reading;
       }
-      if (!$('compare-view').hidden) $('view-single').disabled = $('view-client').disabled = reading;
+      if (!$('compare-view').hidden) $('view-single').disabled = $('view-client').disabled = $('view-inventory').disabled = reading;
       $('swap').disabled = reading || (!pair.before && !pair.after);
       $('client-exports').hidden = !diff;
       paper.replaceChildren();

@@ -92,6 +92,10 @@ def build(output):
     for name, text in files.items():
         if name.startswith('docs/site/'):
             site_files[Path(name).name] = secure_html(text) if name.endswith('.html') else text
+    # The advanced builder exports the complete sources, even over file://.
+    # Keep the large reference out of the shared homepage and wizard payload.
+    extras = {'docs/site/cookie-database.js': files['docs/site/cookie-database.js']}
+    site_files['builder.js'] = 'ToolkitSource.extras = ' + json.dumps(extras) + ';\n' + site_files['builder.js']
     site_files['checkout-config.js'] = 'window.WebComplianceCheckout=' + json.dumps(checkout, ensure_ascii=True).replace('<', '\\u003c') + ';\n'
     for name in ("cookie-consent.js", "cookie-consent.css"):
         site_files[name] = files['widgets/cookie-consent/' + name]
@@ -115,7 +119,8 @@ def build(output):
     catalog = [{"id": p.stem, "required": required_variables(p.stem),
                 "scope": "il" if p.stem in ISRAEL_DRAFTS else "il+eu" if p.stem in EU_OVERLAY else "all"}
                for p in sorted(templates.glob("*.md"))]
-    payload = json.dumps({"files": files, "catalog": catalog,
+    builder_files = {name: text for name, text in files.items() if name not in extras}
+    payload = json.dumps({"files": builder_files, "catalog": catalog,
         "packs": packs, "flags": sorted(FLAG_KEYS)}, ensure_ascii=False)
     (output / "toolkit.json").write_text(payload, encoding="utf-8")
     # A double-clickable distribution: no fetch(file://), local server, npm,
@@ -170,6 +175,8 @@ def build(output):
         'docs/site/scan-report.js', 'docs/site/scan-flow.js', 'docs/site/scan-compare.js',
         'docs/site/scan.js', 'docs/site/scan.html',
         'docs/site/scan-client.js', 'docs/site/scan-client.css',
+        'docs/site/cookie-inventory.js', 'docs/site/cookie-database.js',
+        'docs/site/scan-inventory.js', 'docs/site/scan-inventory.css',
         'docs/site/studio-shell.css', 'docs/site/scan.css', 'docs/site/ui-language.js')}
     package = json.loads(files['package.json'])
     package['scripts'] = {key: value for key, value in package['scripts'].items() if key.startswith('scan:')}
@@ -196,6 +203,7 @@ def build(output):
         'product_id': 'web-compliance-developer-kit', 'format_version': '1.0.0',
         'component_version': json.loads(files['package.json'])['version'],
         'build_id': asset_version, 'license': 'MIT',
+        'third_party': {'Open Cookie Database': {'license': 'Apache-2.0', 'notice': 'studio/cookie-database.js'}},
         'verification': {'host_installation_paths': 'vendor_documentation_checked_2026-10-19',
                          'authenticated_host_sessions': 'not_verified',
                          'customer_site_checks': 'not_tested',

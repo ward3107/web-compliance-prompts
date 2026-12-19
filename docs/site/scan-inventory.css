@@ -1,0 +1,108 @@
+/* Cookie review is local to the scanner, including its desktop edition. */
+#collect-cookies { accent-color:var(--accent); flex:none; width:21px; min-height:21px; margin:3px 0 }
+#inventory-current { background:var(--accent); color:white; border-color:var(--accent) }
+#inventory-view button:disabled { cursor:default; opacity:.62 }
+#inventory-view :is(textarea,select) {
+  display:block; width:100%; min-width:0; border:1px solid var(--border); border-radius:12px;
+  font:inherit; color:inherit; padding:11px 14px; background:white; min-height:46px;
+}
+#inventory-view textarea { resize:vertical }
+#inventory-view :is(textarea,input)::placeholder { color:#586d70; opacity:1 }
+#inventory-view .small { margin-top:12px }
+#inventory-view :is(button,label) { font-size:.94rem }
+#inventory-view button { max-width:100% }
+.inv-heading, .inv-row, .inv-actions, .inv-overview, .inv-counts, .inv-progress {
+  display:flex; align-items:center; gap:12px; flex-wrap:wrap;
+}
+.inv-heading, .inv-row, .inv-overview { justify-content:space-between }
+.inv-heading { margin:28px 0 24px; align-items:flex-end }
+.inv-heading h1 { margin:0 0 8px }
+.inv-heading p { font-size:1.04rem; text-wrap:balance }
+.inv-overview {
+  padding:28px clamp(22px,3vw,38px); color:white; border-radius:22px;
+  background:radial-gradient(ellipse at 15% 120%,#10504c,transparent 65%),var(--deep);
+}
+.inv-progress { gap:20px; flex-wrap:nowrap; min-width:0 }
+.inv-progress h2 { font-size:clamp(1.15rem,2vw,1.5rem) }
+.inv-progress p { color:#c5e6de; margin-top:5px; font-size:.94rem }
+.inv-progress svg { width:68px; height:68px; flex:none; fill:none; stroke-linecap:round; stroke-width:3 }
+.inv-progress circle { stroke:#3a6564 }
+#inventory-ring { stroke:var(--mint); transform:rotate(-90deg); transform-origin:center }
+.inv-progress path { stroke:var(--mint); stroke-linejoin:round }
+.inv-counts { display:grid; grid-template-columns:repeat(3,1fr); gap:0; min-width:0 }
+.inv-counts div { border-inline-start:1px solid #497371; padding-inline:clamp(16px,2.5vw,38px); min-width:0 }
+.inv-counts b { display:block; color:var(--mint); font-size:1.85rem; line-height:1.25; font-variant-numeric:tabular-nums }
+#inventory-pending { color:#ffd393 }
+.inv-counts span { color:#deeee8; font-size:.9rem }
+#inventory-status:not(:empty), #inventory-warning, .inv-match {
+  margin:14px 0 0; border-radius:12px; background:var(--wash); color:#135141; font-size:.93rem;
+  font-weight:630; padding:12px 14px;
+}
+#inventory-status[data-error=true]:not(:empty), #inventory-warning { background:#fff0da; color:#853906 }
+.inv-layout { display:grid; align-items:start; grid-template-columns:minmax(0,.78fr) minmax(0,1.25fr); gap:22px; margin-top:22px }
+.inv-card {
+  min-width:0; background:white; border-radius:20px; border:1px solid var(--line);
+  padding:clamp(18px,2.2vw,30px); box-shadow:0 3px 12px #102e3503;
+}
+.inv-work, .inv-row > *, .inv-fields > * { min-width:0 }
+.inv-fields { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:0 18px }
+#inventory-view form .inv-actions, #cookie-confirm, #library-more { margin-top:16px }
+#inventory-view .plain { padding-inline:6px }
+#inventory-view #inventory-remove { color:#853906 }
+#inventory-list { display:grid; margin:20px 0 16px; max-height:340px; overflow:auto; gap:5px; padding:6px }
+#inventory-list:empty { display:none }
+#inventory-list button { display:flex; align-items:center; gap:8px; justify-content:space-between; border-color:transparent; min-width:0; padding:12px }
+#inventory-list button[aria-pressed=true] { background:var(--wash); border-color:var(--accent) }
+.inv-tag, #library-count {
+  display:inline-block; border-radius:18px; font-size:.8rem; font-weight:700; color:#005b4a;
+  background:var(--wash); padding:4px 11px;
+}
+.inv-tag.pending { color:#804308; background:#fff0d7 }
+.inv-name { font:650 1rem/1.4 ui-monospace,monospace; min-width:0; color:var(--ink) }
+#inventory-selected { font:700 1.32rem/1.35 ui-monospace,monospace }
+#inventory-matches .reference-entry { background:#f4f8f6; padding:14px 16px; border-radius:12px; margin-top:9px }
+#inventory-view .reference-entry .small { margin-top:4px }
+.inv-provider { color:#315753; font-size:.92rem; margin-top:5px; font-weight:640 }
+#inventory-view .apply-suggestion { color:var(--accent); font-size:.89rem; margin-top:12px; padding:7px 13px; min-height:40px }
+#cookie-library { margin-top:0 }
+#inventory-editor:not([hidden]) + #cookie-library, #policy-settings, #policy-preview { margin-top:22px }
+#cookie-library > summary { font-size:1.22rem; color:var(--ink) }
+#library-count { margin-inline-start:8px; vertical-align:middle }
+#library-results { margin-top:18px; max-height:450px; overflow:auto }
+#library-results .reference-entry { border-top:1px solid var(--line); padding:16px 0 }
+#library-license pre { background:var(--paper); max-height:240px; overflow:auto }
+#policy-guidance, .inv-privacy { color:var(--muted); font-size:.91rem }
+#policy-paper { padding-block:24px; font-size:1.03rem; max-width:800px; margin-inline:auto }
+#policy-paper strong { color:var(--accent) }
+#policy-paper h2 { margin:10px 0 8px; font-size:1.95rem }
+#policy-paper .policy-site-name { font-size:1.18rem; font-weight:680 }
+#policy-paper p { color:var(--ink); margin-block:6px; white-space:pre-line }
+#policy-paper section { border-top:1px solid var(--line); margin-top:20px }
+#policy-paper section h3 { text-align:match-parent; color:var(--accent) }
+@media(max-width:900px) {
+  .inv-overview { gap:22px }
+  .inv-counts { width:100% }
+  .inv-counts div:first-child { border:0; padding-inline-start:0 }
+  .inv-layout { grid-template-columns:1fr }
+}
+@media(max-width:680px) {
+  .scanner .views { display:grid; grid-template-columns:1fr 1fr }
+  .inv-fields { grid-template-columns:1fr }
+  .inv-progress svg { width:46px; height:46px }
+  .inv-progress { gap:12px }
+  .inv-counts div { padding-inline:10px }
+  .inv-counts span { font-size:.82rem }
+  .inv-counts b { font-size:1.5rem }
+  .inv-heading .inv-actions { width:100%; gap:7px }
+  .inv-heading .inv-actions button { flex:1; padding:10px 6px }
+  .inv-overview { padding:20px }
+  .inv-layout { gap:16px; margin-top:16px }
+  #inventory-view .inv-card { border-radius:16px }
+}
+@media print {
+  .scanner .views, #inventory-view > :not(#policy-preview), #policy-preview .inv-actions, #policy-paper details { display:none }
+  #policy-preview { padding:0; border:0; margin:0; box-shadow:none }
+  #policy-paper { padding:0; font-size:11pt; line-height:1.4; outline:none }
+  #policy-paper section { break-inside:avoid }
+  #policy-paper h3 { margin:15px 0 4px; break-after:avoid }
+}

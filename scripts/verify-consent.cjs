@@ -2,6 +2,14 @@
 'use strict';
 const { requestProvider, cookieProvider, tools, toolList, flowReport, phases, destinations, plan } = require('../docs/site/scan-report.js');
 
+// A redirect can set cookies on another origin and return to the starting URL.
+function crossedOrigin(response, origin) {
+  for (let request = response.request(); request; request = request.redirectedFrom()) {
+    if (new URL(request.url()).origin !== origin) return true;
+  }
+  return false;
+}
+
 // Group repeated loader requests by tool and destination. Ignore event traffic,
 // cache busters and query ordering. The identifier never leaves this process.
 function loader(value) {
@@ -76,7 +84,7 @@ function recorder(context) {
       }
       current = { phase, matches: new Map(), loaders: new Map() };
     },
-    async finish(page) {
+    async finish(page, collectNames) {
       const cookies = await context.cookies();
       const next = new Map();
       for (const c of cookies) {
@@ -114,11 +122,12 @@ function recorder(context) {
         }
       }
       const widgetVisible = await page.locator('.cc-root[role="dialog"] [data-cc="toggle"]').first().isVisible();
-      return {
+      const observation = {
         phase: current.phase, widgetVisible, totalCookies: cookies.length,
         matches: [...current.matches.values()].sort((a, b) => a.provider.localeCompare(b.provider)),
         loaders: [...current.loaders.values()].sort((a, b) => a.tool.localeCompare(b.tool))
       };
+      return { observation, names: collectNames ? cookies.map(c => c.name) : null };
     }
   };
 }
@@ -194,6 +203,7 @@ async function verifyConsent(browser, target, options = {}) {
         navigating = false;
         guard();
         if (!response?.ok()) throw new Stop('page_unavailable');
+        if (crossedOrigin(response, url.origin)) throw new Stop('origin_changed');
         if (advanced && new URL(page.url()).pathname.replace(/\/$/, '') !== destination.pathname.replace(/\/$/, '')) {
           throw new Stop('page_changed');
         }
@@ -246,8 +256,9 @@ async function verifyConsent(browser, target, options = {}) {
         guard();
         // A redirect can destroy the document while we read it. Recheck the
         // origin on both success and failure before adding any observations.
-        const observation = await record.finish(page).finally(guard);
+        const { observation, names } = await record.finish(page, !!options.onCookieNames).finally(guard);
         steps.push({ ...observation, ...step });
+        if (names) options.onCookieNames(names);
         if (gpc && !await page.evaluate(() =>
           navigator.globalPrivacyControl === true && window.CookieConsent?._gpc === true)) throw new Stop('gpc_unconfirmed');
         if (!initial) {
@@ -278,4 +289,4 @@ async function verifyConsent(browser, target, options = {}) {
   return flowReport({ phase: 'consent_flow', ...layout, observationMs, expected, steps, stopped });
 }
 
-module.exports = { verifyConsent, loader };
+module.exports = { verifyConsent, loader, crossedOrigin };

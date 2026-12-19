@@ -25,6 +25,11 @@ const assets = {
 const checkoutWrites = [];
 const server = http.createServer((req, res) => {
   const pathname = new URL(req.url, 'http://localhost').pathname;
+  if (pathname === '/inventory-example') {
+    res.writeHead(200, { 'Content-Type': 'text/html', 'Set-Cookie': '_ga_PRIVATE=COOKIE_VALUE; Path=/; HttpOnly' });
+    res.end('<!doctype html><title>Inventory example</title>');
+    return;
+  }
   if (pathname.startsWith('/checkout-write/')) {
     checkoutWrites.push(pathname);
     res.writeHead(204).end();
@@ -107,6 +112,7 @@ async function main() {
               await studio.locator('#report[data-mode=local]').waitFor();
               assert.equal(await studio.locator('#banner').textContent(), 'Visible');
               assert.equal(await studio.locator('#cookies').textContent(), '0');
+              assert.equal(await studio.locator('#inventory-current').isVisible(), false);
               assert.doesNotMatch(await studio.locator('#report').innerText(), /private/);
               assert.equal(await studio.evaluate(() => typeof window.showSaveFilePicker), 'function');
               // Capture the exact bytes passed to the OS without opening a native dialog.
@@ -142,7 +148,33 @@ async function main() {
               assert.doesNotMatch(comparison, /private|127\.0\.0\.1|<script/i);
               await studio.evaluate(() => { window.savedReport = '{}'; });
               await studio.locator('#view-single').click();
+              await studio.locator('#target').fill(base + '/inventory-example');
+              await studio.locator('#collect-cookies').check();
+              await studio.locator('#run').click();
+              await studio.locator('#inventory-current').waitFor();
+              await studio.locator('#save').click();
+              await studio.waitForFunction(() => JSON.parse(window.savedReport).totalCookies === 1);
+              assert.doesNotMatch(await studio.evaluate(() => window.savedReport), /_ga_PRIVATE|COOKIE_VALUE/);
+              await studio.locator('#inventory-current').click();
+              await studio.locator('.apply-suggestion').click();
+              assert.equal(await studio.locator('#cookie-label').inputValue(), '_ga_*');
+              await studio.locator('#inventory-save').click();
+              await studio.waitForFunction(() => JSON.parse(window.savedReport).cookies?.length === 1);
+              const inventory = await studio.evaluate(() => window.savedReport);
+              assert.match(inventory, /_ga_PRIVATE/);
+              assert.doesNotMatch(inventory, /COOKIE_VALUE|127\.0\.0\.1/);
+              await studio.evaluate(() => { window.savedReport = '{}'; });
+              await studio.locator('#view-single').click();
+              // The example has no widget. A stopped interactive run must discard the collected names.
+              await studio.locator('#verify').check();
+              await studio.locator('#run').click();
+              await studio.locator('#inventory-current').click();
+              assert.equal(await studio.locator('#inventory-warning').isVisible(), true);
+              assert.equal(await studio.locator('#inventory-total').innerText(), '0');
+              assert.equal(await studio.locator('#inventory-save').isDisabled(), true);
+              await studio.locator('#view-single').click();
               await studio.locator('#target').fill(base + '/empty-installation?value=private');
+              assert.equal(await studio.locator('#collect-cookies').isChecked(), false);
               await studio.locator('#view-pair').click();
               assert.equal(await studio.locator('#client-save').isVisible(), false);
               assert.equal(await studio.locator('#same-site').isChecked(), false);
