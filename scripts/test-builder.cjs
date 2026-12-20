@@ -59,6 +59,10 @@ async function main(){
         await page.locator('#studio-shape').selectOption('custom');await page.locator('#studio-buttonRadius').fill('16');await page.locator('#studio-layout').selectOption('equal');
         await page.getByText('צבעים נוספים',{exact:true}).click();await page.locator('#studio-customColors').check();await page.locator('#studio-secondaryBackground').fill('#20374b');await page.locator('#studio-secondaryText').fill('#ffffff');
         await page.waitForFunction(()=>{const f=document.querySelector('#preview').contentDocument,r=f.querySelector('.cc-root'),button=f.querySelector('[data-cc=reject]');return r&&button&&getComputedStyle(r).right==='20px'&&getComputedStyle(r).top==='20px'&&getComputedStyle(button).borderRadius==='16px'&&getComputedStyle(button).backgroundColor==='rgb(32, 55, 75)';});
+        await page.locator('#mobile').click();
+        const mobileButtonHeight=await frame.locator('[data-cc=reject]').evaluate(el=>el.getBoundingClientRect().height);
+        assert.ok(mobileButtonHeight>=44&&mobileButtonHeight<=72,'Equal-width buttons should stay a usable height on mobile');
+        await page.locator('#desktop').click();
         await page.screenshot({path:path.join(out,'builder-'+name+'-desktop.png'),fullPage:false});
         const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();
         const download=await downloadPromise.catch(async error=>{console.error(name, await page.evaluate(()=>({status:document.getElementById('result').textContent,invalid:Array.from(document.querySelectorAll(':invalid')).map(el=>({id:el.id,value:el.value,message:el.validationMessage}))})),errors);throw error;});
