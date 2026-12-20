@@ -138,6 +138,8 @@ async function main(){
    await page.locator('#next').click();
    await page.locator('.theme-picker summary').click();
    await page.locator('[data-theme=night]').click();
+   await page.locator('#placement').selectOption('corner-top-left');await page.locator('#studio-widthMode').selectOption('custom');await page.locator('#studio-width').fill('600');
+   await page.locator('#studio-edgeSpacing').fill('18');await page.locator('#studio-padding').fill('28');await page.locator('#studio-shape').selectOption('custom');await page.locator('#studio-buttonRadius').fill('26');
    await page.locator('#guided-preview').evaluate(el=>el.scrollIntoView({block:'center',behavior:'instant'}));
    await page.frameLocator('#guided-preview').locator('.cc-root').filter({hasText:'Microsoft Clarity'}).waitFor();
    await page.frameLocator('#guided-preview').locator('[data-cc=accept]').click();
