@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased — banner design controls
+
+- Customize banner width, spacing, border, shadow and placement, including all four screen corners. Set button shape, radius, size and arrangement, and choose from additional local fonts.
+- Set separate colors for button text, secondary buttons, links and borders. Review contrast feedback alongside the live desktop and mobile preview.
+- Save and reopen these choices in guided projects and export the same styles in guided and advanced installation packages. Earlier saved projects continue to load.
+
 ## Unreleased — accessibility checks
 
 - Check a single authorized page with axe-core in an isolated desktop browser or from the CLI. Choose a desktop or narrow viewport.

@@ -235,13 +235,13 @@
       Object.keys(defaults).forEach(function(key){if(value.values[key]===undefined)value.values[key]=defaults[key];});
       fields.forEach(function(id){var text=value.values[id];if(typeof text!=='string'||text.length>2000)throw new Error();var el=$(id);if(el.tagName==='SELECT'&&!Array.from(el.options).some(function(opt){return opt.value===text;}))throw new Error();});
       if(!/^#[0-9a-f]{6}$/i.test(value.values.accent)||!httpUrl(value.values['site-url'])||!privacyUrl(value.values['privacy-url']))throw new Error();
-      if(!/^#[0-9a-f]{6}$/i.test(value.values.background)||!/^#[0-9a-f]{6}$/i.test(value.values.foreground)||!/^([0-9]|1[0-9]|2[0-8])$/.test(value.values.radius))throw new Error();
+      if(!/^#[0-9a-f]{6}$/i.test(value.values.background)||!/^#[0-9a-f]{6}$/i.test(value.values.foreground)||!/^([0-9]|[1-3][0-9]|4[0-8])$/.test(value.values.radius))throw new Error();
       Object.keys(questions).forEach(function(key){if(!Object.hasOwn(answers,value.answers[key]))throw new Error();});
       fields.forEach(function(id){$(id).value=value.values[id];});Object.keys(questions).forEach(function(key){$('answer-'+key).value=value.answers[key];});theme=value.theme;studio.restore(value.studio);documentStudio.restore(value.documents);markTheme();platformHint();restoreTrackers(ids);show(0);$('load-status').textContent=t('הפרויקט נטען. אפשר לבדוק ולעדכן את הפרטים.');
     } catch(error) {$('load-status').textContent=t('הקובץ אינו פרויקט תקין מהמערכת. בחרו קובץ JSON ששמרתם כאן (עד 600KB).');}
     event.target.value='';
   }
-  function markTheme(){document.querySelectorAll('[data-theme]').forEach(function(button){button.setAttribute('aria-pressed',String(button.dataset.theme===theme));});}
+  function markTheme(){document.querySelectorAll('[data-theme]').forEach(function(button){button.setAttribute('aria-pressed',String(button.dataset.theme===theme));});$('selected-theme-name').textContent=t(themes[theme].name);}
   Object.keys(questions).forEach(function(key){var label=document.createElement('label'),select=document.createElement('select');select.id='answer-'+key;label.htmlFor=select.id;label.textContent=t(questions[key]);Object.keys(answers).forEach(function(answer){var option=document.createElement('option');option.value=answer;option.textContent=answers[answer];select.append(option);});select.value='unknown';$('business-questions').append(label,select);});
   trackerKeys.forEach(function (key) {
     var input=$('tracker-'+key);
@@ -262,14 +262,17 @@
     refreshTrackers();
   });
   $('site-url').addEventListener('input',refreshTrackers);
-  studio=ToolkitStudio($('copy-studio'),function(){return $('output-language').value;},preview);
+  studio=ToolkitStudio($('copy-studio'),function(){return $('output-language').value;},function(){preview();$('guided-change').textContent=t('השינויים עודכנו בתצוגה החיה.');},{
+    position:function(){return $('placement').value;},
+    palette:function(){return {brand:$('accent').value,background:$('background').value,foreground:$('foreground').value};}
+  });
   documentStudio=ToolkitDocumentStudio($('document-studio'),project,save);
   $('output-language').addEventListener('change',function(){studio.syncLanguage();});
   $('setup').addEventListener('submit',function(event){event.preventDefault();if(step<3 && toolkit && valid(step))show(step+1);});
   $('next').addEventListener('click',function(){if(valid(step))show(step+1);});$('back').addEventListener('click',function(){show(step-1);});
   $('setup').addEventListener('input',function(){if(step===2)preview();$('download-status').textContent='';});
   $('setup').addEventListener('change',function(event){if(step===2){preview();var labels={accent:t('צבע הכפתורים'),background:t('רקע הבאנר'),foreground:t('צבע הטקסט'),radius:t('עיגול הפינות'),font:t('הגופן'),placement:t('מיקום הבאנר'),'output-language':t('שפת הבאנר')};if(labels[event.target.id])$('guided-change').textContent=labels[event.target.id]+t(' עודכן בתצוגה החיה.');}});
-  ToolkitThemes.gallery($('theme-gallery'),'data-theme',function(key,preset){theme=key;['accent','background','foreground'].forEach(function(id,i){$(id).value=preset.colors[i];});$('radius').value=preset.radius;$('font').value=preset.font;$('guided-change').textContent=t('הבאנר עבר לעיצוב ')+t(preset.name)+t('. הצבעים, הפינות והגופן עודכנו.');preview();});
+  ToolkitThemes.gallery($('theme-gallery'),'data-theme',function(key,preset){theme=key;['accent','background','foreground'].forEach(function(id,i){$(id).value=preset.colors[i];});$('radius').value=preset.radius;$('font').value=preset.font;studio.usePalette();markTheme();$('guided-change').textContent=t('הבאנר עבר לעיצוב ')+t(preset.name)+t('. הצבעים, הפינות והגופן עודכנו.');preview();});markTheme();
   $('theme-gallery').addEventListener('click',function(event){if(step===2 && innerWidth<=700 && event.target.closest('[data-theme]'))$('design-preview').scrollIntoView({block:'start',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});});
   ['guided-wide','guided-narrow'].forEach(function(id){$(id).addEventListener('click',function(){var mobile=id==='guided-narrow';$('guided-preview').classList.toggle('mobile',mobile);$('guided-wide').setAttribute('aria-pressed',String(!mobile));$('guided-narrow').setAttribute('aria-pressed',String(mobile));});});
   // Only known display preferences may cross from the public preview. Never
@@ -288,6 +291,6 @@
   $('download-handoff').addEventListener('click',function(){save(new Blob([instructions($('platform').value==='wordpress')],{type:'text/html;charset=utf-8'}),'installation-handoff.html');});
   $('save-project').addEventListener('click',function(){save(new Blob([json(project())],{type:'application/json'}),'web-compliance-project.json');});$('resume-project').addEventListener('change',resume);
   window.addEventListener('message',function(event){if((location.protocol==='file:'?event.origin==='null'||event.origin==='file://':event.origin===location.origin) && event.source===$('guided-preview').contentWindow && event.data && event.data.type==='compliance-preview-ready')preview();});
-  window.addEventListener('toolkit:language',function(){ToolkitUI.apply();platformOptions();show(step);if(step===2)preview();});
+  window.addEventListener('toolkit:language',function(){ToolkitUI.apply();markTheme();platformOptions();show(step);if(step===2)preview();});
   ToolkitSource.load().then(function(data){if(!data.files['integrations/wordpress/web-compliance.php'])throw new Error();toolkit=data;$('next').disabled=false;$('load-status').textContent=t('מוכנים להתחיל. הפרטים אינם נשלחים לשרת.');}).catch(function(){$('load-status').textContent=t('קובצי ההתקנה לא נטענו. בדקו את החיבור ורעננו את העמוד.');});
 })();

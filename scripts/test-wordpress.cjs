@@ -18,6 +18,11 @@ async function main(){const browser=await chromium.launch();try{
  });
  const report=await scanPage(visitor,base+'/');
  assert.equal(report.widgetVisible,true);
+ assert.equal(await visitor.locator('.cc-root').evaluate(el=>getComputedStyle(el).top),'18px');
+ assert.equal(await visitor.locator('.cc-root').evaluate(el=>getComputedStyle(el).left),'18px');
+ assert.equal(await visitor.locator('.cc-banner').evaluate(el=>getComputedStyle(el).maxWidth),'600px');
+ assert.equal(await visitor.locator('.cc-banner').evaluate(el=>getComputedStyle(el).paddingTop),'28px');
+ assert.equal(await visitor.locator('[data-cc=accept]').evaluate(el=>getComputedStyle(el).borderRadius),'26px');
  assert.deepEqual(report.matches,[]);
  assert.equal(await visitor.evaluate(()=>typeof CookieConsent.registerTracker),'function');
  assert.deepEqual(vendors,[]);
