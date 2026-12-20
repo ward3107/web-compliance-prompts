@@ -47,6 +47,7 @@ async function main(){
    await page.locator('#placement').selectOption('corner-top-left');await page.locator('#radius').fill('36');await page.locator('#font').selectOption('arial');
    await page.locator('#studio-shape').selectOption('custom');await page.locator('#studio-buttonRadius').fill('26');
    await page.locator('#studio-widthMode').selectOption('custom');await page.locator('#studio-width').fill('600');
+   assert.match(await page.locator('#guided-change').innerText(),/השינויים עודכנו בתצוגה החיה/);
    await page.locator('#studio-padding').fill('28');await page.locator('#studio-borderWidth').fill('2');await page.locator('#studio-edgeSpacing').fill('18');
    await page.locator('#studio-layout').selectOption('stacked');await page.locator('#studio-shadow').selectOption('none');
    await page.getByText('צבעים נוספים',{exact:true}).click();await page.locator('#studio-customColors').check();

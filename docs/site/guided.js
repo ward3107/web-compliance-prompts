@@ -262,7 +262,7 @@
     refreshTrackers();
   });
   $('site-url').addEventListener('input',refreshTrackers);
-  studio=ToolkitStudio($('copy-studio'),function(){return $('output-language').value;},preview,{
+  studio=ToolkitStudio($('copy-studio'),function(){return $('output-language').value;},function(){preview();$('guided-change').textContent=t('השינויים עודכנו בתצוגה החיה.');},{
     position:function(){return $('placement').value;},
     palette:function(){return {brand:$('accent').value,background:$('background').value,foreground:$('foreground').value};}
   });

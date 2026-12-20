@@ -30,6 +30,7 @@ window.ToolkitEnglish={
   "כדאי לבחור צבעים מנוגדים יותר.": "Choose higher-contrast colors.",
   "הניגודיות תקינה.": "Contrast is sufficient.",
   "איפוס גדלים וצבעים נוספים": "Reset size and extra colors",
+  "השינויים עודכנו בתצוגה החיה.": "Your changes are shown in the live preview.",
   "מתחילים עם האתר שלכם": "Build your website package",
   "דלגו לתוכן": "Skip to content",
   "ניווט": "Navigation",
