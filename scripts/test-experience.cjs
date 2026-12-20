@@ -150,7 +150,11 @@ async function main(){
       assert.match(await page.locator('#step-counter').textContent(),/Business needs/);
       await page.locator('#market').selectOption('us-ca');await page.locator('#privacy-url').fill('/privacy');await page.locator('#next').click();
       await page.locator('#guided-narrow').click();assert.equal(await page.locator('#guided-preview').getAttribute('class'),'mobile');
-      await page.locator('[data-theme=night]').click();assert.match(await page.locator('#guided-change').textContent(),/Banner switched to/);
+      assert.ok(await page.getByText('Size, shape and layout',{exact:true}).isVisible());
+      await page.locator('#studio-widthMode').selectOption('custom');await page.locator('#studio-width').fill('680');
+      await page.locator('[data-ui-language=he]').click();assert.ok(await page.getByText('גדלים, צורה ופריסה',{exact:true}).isVisible());assert.equal(await page.locator('#studio-width').inputValue(),'680');
+      await page.locator('[data-ui-language=en]').click();assert.equal(await page.locator('#studio-width').inputValue(),'680');
+      await page.locator('.theme-picker summary').click();await page.locator('[data-theme=night]').click();assert.equal(await page.locator('#selected-theme-name').innerText(),'Night');assert.match(await page.locator('#guided-change').textContent(),/Banner switched to/);
       await page.setViewportSize({width:390,height:844});assert.ok(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth));await page.setViewportSize({width:1280,height:900});
       await page.locator('#next').click();
       await page.screenshot({path:path.join(out,`${name}-${offline?'offline':'online'}-export.png`),fullPage:false});

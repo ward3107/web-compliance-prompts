@@ -19,3 +19,23 @@
 .theme-caption{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;padding:12px;font-size:.9rem;font-weight:600}.theme-caption .theme-swatches i{width:10px;height:10px;border-radius:50%}
 @media(max-width:480px){.theme-sample{height:110px;padding:10px}.theme-caption{padding:10px;font-size:.85rem}.theme-caption .theme-swatches{gap:3px}.theme-caption .theme-swatches i{width:8px;height:8px}}
 @media(prefers-reduced-motion:reduce){.theme-gallery button{transition:none}}
+
+/* The same design controls are used in the guided and advanced studios. */
+#copy-studio .studio-design{margin:16px 0;border:1px solid var(--line);border-radius:14px;background:#fff;overflow:hidden}
+#copy-studio .studio-design summary{padding:17px 18px;cursor:pointer;font-size:1rem;font-weight:700;line-height:1.4;min-height:0}
+#copy-studio .studio-design>p{padding:0 18px;margin:0 0 8px;color:var(--muted);font-size:.88rem;line-height:1.55}
+#copy-studio .studio-design .studio-options{padding:0 18px 18px;margin:0;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 16px}
+#copy-studio .studio-design label{display:block;margin:0;min-width:0;font-size:.89rem;font-weight:600;line-height:1.45}
+#copy-studio .studio-design label select,#copy-studio .studio-design label input[type=color]{display:block;width:100%;min-width:0;min-height:44px;margin-top:6px}
+#copy-studio .studio-design label input[type=range]{display:block;width:100%;min-height:36px;margin:4px 0 0;padding:0;accent-color:var(--accent)}
+#copy-studio .studio-design label output{font-variant-numeric:tabular-nums;font-weight:700}
+#copy-studio .studio-design .studio-toggle{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;padding:0 18px 18px;cursor:pointer}
+#copy-studio .studio-design .studio-toggle input{appearance:auto;width:24px;height:24px;min-width:24px;min-height:24px;padding:0;margin:0;accent-color:var(--accent)}
+#copy-studio .studio-color-status[data-low=true]{color:#963b24;font-weight:650}
+#copy-studio .studio-reset{margin:0 18px 18px}
+#copy-studio .studio-design [hidden]{display:none!important}
+.theme-picker{margin:16px 0;border:1px solid var(--line);border-radius:14px;background:white}
+.theme-picker>summary{padding:16px 18px;font-weight:700;cursor:pointer}
+.theme-picker>summary .theme-current{display:block;color:var(--muted);font-size:.82rem;font-weight:400;margin-top:5px}
+.theme-picker>.theme-gallery{padding:0 16px 16px;margin:0}
+@media(max-width:480px){#copy-studio .studio-design .studio-options{grid-template-columns:1fr}}
