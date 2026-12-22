@@ -30,6 +30,6 @@
       sample.querySelector('.sample-heading').textContent=t('הפרטיות שלכם.');container.append(button);
     });
   }
-  var api={presets:presets,gallery:gallery,fonts:{inherit:'inherit',system:'system-ui, Tahoma, Arial, sans-serif',serif:'Georgia, serif'}};
+  var api={presets:presets,gallery:gallery,fonts:{inherit:'inherit',system:'system-ui, Tahoma, Arial, sans-serif',serif:'Georgia, serif',arial:'Arial, sans-serif',tahoma:'Tahoma, sans-serif',verdana:'Verdana, sans-serif',georgia:'Georgia, serif',times:'"Times New Roman", serif'}};
   if(typeof module==='object'&&module.exports)module.exports=api;else window.ToolkitThemes=api;
 })();

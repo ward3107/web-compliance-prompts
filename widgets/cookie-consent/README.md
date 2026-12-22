@@ -209,4 +209,4 @@ CookieConsent.init({
 });
 ```
 
-The guided and advanced download pages include this editor, 12 design presets, custom colors/fonts, three button shapes, three button sizes and four body-text sizes. Adapted copy requires review against actual site behavior; changing a label does not establish legal compliance.
+The guided and advanced download pages include this editor and 12 design presets. Customers can adjust the banner width, padding, border, shadow and corner placement, choose local fonts, configure button shape and layout, and set individual button, link and border colors. Contrast feedback appears for the selected text colors. The guided project file preserves these choices, and the downloaded installation includes the resulting styles. Adapted copy requires review against actual site behavior; changing a label does not establish legal compliance.

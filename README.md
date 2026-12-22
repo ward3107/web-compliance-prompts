@@ -83,7 +83,7 @@ To remove the universal integration, remove the snippet and its four files. For 
 | Feature | Current behavior |
 |---|---|
 | Cookie banner | Runnable vanilla JS/CSS; granular analytics/marketing preferences; GPC and consent-mode signals |
-| Design studio | 12 presets, editable wording and styles, live preview and contrast check |
+| Design studio | 12 presets, custom colors, size, corners, placement, fonts and button layout, with a live preview and contrast feedback |
 | Document generator | Editable Hebrew privacy, terms and refund drafts for Israel-only projects; missing facts remain marked |
 | Legal-review packet | Locally generated project facts, open questions, sources and draft documents; never sent automatically |
 | Other templates | Implementation prompts, **not automatically installed features** |

@@ -26,7 +26,7 @@
     PRODUCTS_TYPE:'סוג המוצרים',PROJECT_DESCRIPTION:'תיאור הפרויקט',REVIEW_DATE:'תאריך הבדיקה',REVISION_ROUNDS:'מספר סבבי תיקונים',SHOP_NAME:'שם החנות',
     START_DATE:'תאריך תחילת העבודה',TAX_ID:'מספר עוסק',TOTAL_FEE:'מחיר כולל ומטבע',YOUR_CITY:'העיר שלכם',YOUR_EMAIL:'האימייל שלכם',YOUR_NAME:'השם שלכם',YOUR_WEBSITE_URL:'כתובת האתר שלכם'
   };
-  var fonts = {system:'system-ui, Tahoma, Arial, sans-serif',inherit:'inherit',serif:'Georgia, serif'};
+  var fonts = ToolkitThemes.fonts;
   function markets() { return $('region').value.split('+'); }
   function selected() { return Array.from(document.querySelectorAll('[data-artifact]:checked')).map(function (el) { return el.dataset.artifact; }); }
   function allowed(item) { var m = markets(); return item.scope === 'all' || (item.scope === 'il' && m.length === 1 && m[0] === 'il') || (item.scope === 'il+eu' && m.includes('il') && m.includes('eu')); }
@@ -35,7 +35,7 @@
       FRAMEWORK:$('framework').value, BUSINESS_NAME:$('business').value.trim(), WEBSITE_NAME:$('business').value.trim(),
       CONTACT_EMAIL:$('email').value.trim(), WEBSITE_URL:$('website').value.trim(), PRIVACY_POLICY_URL:$('privacy').value.trim(),
       BRAND_COLOR:$('brand').value, BUTTON_COLOR:$('brand').value, BG_COLOR:$('background').value,
-      TEXT_COLOR:$('foreground').value, LINK_COLOR:$('foreground').value,
+      TEXT_COLOR:$('foreground').value, LINK_COLOR:studio&&studio.state().appearance.customColors?studio.state().appearance.link:$('foreground').value,
       PRIMARY_LANGUAGE:({he:'Hebrew',ar:'Arabic',en:'English',ru:'Russian'})[$('language').value]
     });
   }
@@ -117,7 +117,7 @@
       files['demo.html']='<!doctype html><html lang="'+p.language+'" dir="'+(['he','ar'].includes(p.language)?'rtl':'ltr')+'"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Consent preview</title><link rel="stylesheet" href="cookie-consent.css"><link rel="stylesheet" href="theme.css"><body><h1>Consent preview</h1><button type="button" id="wct-preferences">Cookie preferences</button><script src="cookie-consent.js"></script><script src="install.js"></script></body></html>';
       selected().forEach(function(id){files['drafts/'+id+'.md']=filled(id,p);});
       files['START-HERE.md']='# התקנת הטולקיט\n\n1. העלו את cookie-consent.js, cookie-consent.css, theme.css ו-install.js לאתר.\n2. הוסיפו את קובצי העיצוב לפי הסדר: cookie-consent.css ואז theme.css.\n3. טענו cookie-consent.js ואז install.js אחרי תוכן העמוד.\n4. החליפו את כתובת מדיניות הפרטיות אם נדרש. הוסיפו כפתור הגדרות עוגיות שקורא CookieConsent.show().\n5. הסירו טעינה ישירה של כלי מעקב. רשמו אותם באמצעות CookieConsent.registerTracker לפי analytics או marketing וחברו את אות הביטול לעצירתם. האירוע compliance:consent זמין גם למערכות קיימות. החבילה אינה מפעילה או מסירה כלי מעקב בעצמה.\n6. בדקו קבלה, דחייה, שינוי הסכמה, GPC, טעינה חוזרת, מקלדת ונייד עם הכלים האמיתיים.\n\nפתחו demo.html בתצוגת שרת מקומית. במסלולים עם ניווט לקוח (React/Next.js), טענו את הקבצים פעם אחת במעטפת האתר אחרי טעינת הדפדפן; הוסיפו כפתור עם onClick={() => window.CookieConsent.show()}. אל תטענו עותק חדש בכל ניווט.\n\nכל פריטי drafts/ הם פרומפטים ליישום, לא מדיניות שפורסמה ולא רכיבי נגישות מוכנים. כל המקורות ב-toolkit/ נכללים להמשך עבודה. אפשר לייצר מחדש בעזרת Python: pip install -r toolkit/requirements.txt ואז python toolkit/scripts/generate.py --profile project-profile.json --artifact cookie-banner --output prompt.md. החבילות דורשות בדיקה משפטית מקצועית. בחירה במספר מדינות משתמשת בבאנר במודל opt-in שמרני; אין זיהוי מדינה אוטומטי.\n';
-      files['manifest.json']=JSON.stringify({format_version:1,created_at:new Date().toISOString(),artifacts:selected(),markets:expand(),review_status:'draft_for_review',theme:{brand:$('brand').value,background:$('background').value,foreground:$('foreground').value,radius:Number($('radius').value),font:$('font').value,position:$('position').value}},null,2);
+      files['manifest.json']=JSON.stringify({format_version:1,created_at:new Date().toISOString(),artifacts:selected(),markets:expand(),review_status:'draft_for_review',theme:{brand:$('brand').value,background:$('background').value,foreground:$('foreground').value,radius:Number($('radius').value),font:$('font').value,position:$('position').value,studio:studio.state()}},null,2);
       save(ToolkitZip(files),'web-compliance-toolkit.zip');$('result').textContent='החבילה מוכנה. פתחו את START-HERE.md להוראות התקנה.';
     } catch(error) {$('result').textContent='ההורדה נכשלה. נסו שוב או רעננו את העמוד.';}
   }
@@ -127,8 +127,11 @@
   $('profile-download').addEventListener('click',function(){if(check())save(new Blob([JSON.stringify(profile(),null,2)],{type:'application/json'}),'project-profile.json');});
   $('reopen').addEventListener('click',preview);
   ['desktop','mobile'].forEach(function(id){$(id).addEventListener('click',function(){ $('preview').classList.toggle('mobile',id==='mobile');$('desktop').setAttribute('aria-pressed',String(id==='desktop'));$('mobile').setAttribute('aria-pressed',String(id==='mobile'));});});
-  studio=ToolkitStudio($('copy-studio'),function(){return $('language').value;},preview);
-  ToolkitThemes.gallery($('theme-gallery'),'data-preset',function(key,preset){['brand','background','foreground'].forEach(function(id,i){$(id).value=preset.colors[i];});$('radius').value=preset.radius;$('font').value=preset.font;preview();});
+  studio=ToolkitStudio($('copy-studio'),function(){return $('language').value;},preview,{
+    position:function(){return $('position').value;},
+    palette:function(){return {brand:$('brand').value,background:$('background').value,foreground:$('foreground').value};}
+  });
+  ToolkitThemes.gallery($('theme-gallery'),'data-preset',function(key,preset){['brand','background','foreground'].forEach(function(id,i){$(id).value=preset.colors[i];});$('radius').value=preset.radius;$('font').value=preset.font;$('selected-theme-name').textContent=preset.name;studio.usePalette();preview();});
   window.addEventListener('message',function(event){if((location.protocol==='file:'?event.origin==='null'||event.origin==='file://':event.origin===location.origin) && event.source===$('preview').contentWindow && event.data && event.data.type==='compliance-preview-ready')preview();});
   ToolkitSource.load().then(function(toolkit){data=toolkit;renderArtifacts();$('download').disabled=false;$('profile-download').disabled=false;$('result').textContent='בחרו עיצוב והשלימו את הפרטים כדי להוריד.';preview();}).catch(function(){ $('result').textContent='לא ניתן לטעון את הטולקיט. בדקו את החיבור ורעננו את העמוד.'; });
 })();

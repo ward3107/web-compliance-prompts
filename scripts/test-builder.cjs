@@ -36,7 +36,7 @@ async function main(){
         for(const input of await page.locator('[data-fact]').all()){
           if(await input.evaluate(el=>el.tagName)==='SELECT')await input.selectOption('NO');else await input.fill('not using GTM');
         }
-        await page.locator('[data-preset=night]').click();await page.locator('#position').selectOption('corner');await page.locator('#radius').fill('20');
+        await page.locator('.theme-picker summary').click();await page.locator('[data-preset=night]').click();assert.equal(await page.locator('#selected-theme-name').innerText(),'לילה');await page.locator('#position').selectOption('corner');await page.locator('#radius').fill('20');
         const frame=page.frameLocator('#preview');await frame.locator('.cc-root').waitFor();
         assert.equal(await frame.locator('.cc-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--cc-bg').trim()),'#152435');
         await frame.getByRole('button',{name:'דחיית הכול',exact:true}).click();
@@ -54,6 +54,15 @@ async function main(){
         await page.locator('[data-preset=night]').click();
         await page.locator('#privacy').fill('javascript:alert(1)');await page.locator('#download').click();
         assert.match(await page.locator('#result').innerText(),/קישור הפרטיות/);await page.locator('#privacy').fill('/privacy');
+        await page.locator('#position').selectOption('corner-top-right');await page.locator('#radius').fill('32');
+        await page.locator('#studio-widthMode').selectOption('custom');await page.locator('#studio-width').fill('500');await page.locator('#studio-edgeSpacing').fill('20');
+        await page.locator('#studio-shape').selectOption('custom');await page.locator('#studio-buttonRadius').fill('16');await page.locator('#studio-layout').selectOption('equal');
+        await page.getByText('צבעים נוספים',{exact:true}).click();await page.locator('#studio-customColors').check();await page.locator('#studio-secondaryBackground').fill('#20374b');await page.locator('#studio-secondaryText').fill('#ffffff');
+        await page.waitForFunction(()=>{const f=document.querySelector('#preview').contentDocument,r=f.querySelector('.cc-root'),button=f.querySelector('[data-cc=reject]');return r&&button&&getComputedStyle(r).right==='20px'&&getComputedStyle(r).top==='20px'&&getComputedStyle(button).borderRadius==='16px'&&getComputedStyle(button).backgroundColor==='rgb(32, 55, 75)';});
+        await page.locator('#mobile').click();
+        const mobileButtonHeight=await frame.locator('[data-cc=reject]').evaluate(el=>el.getBoundingClientRect().height);
+        assert.ok(mobileButtonHeight>=44&&mobileButtonHeight<=72,'Equal-width buttons should stay a usable height on mobile');
+        await page.locator('#desktop').click();
         await page.screenshot({path:path.join(out,'builder-'+name+'-desktop.png'),fullPage:false});
         const downloadPromise=page.waitForEvent('download');await page.locator('#download').click();
         const download=await downloadPromise.catch(async error=>{console.error(name, await page.evaluate(()=>({status:document.getElementById('result').textContent,invalid:Array.from(document.querySelectorAll(':invalid')).map(el=>({id:el.id,value:el.value,message:el.validationMessage}))})),errors);throw error;});
@@ -62,7 +71,8 @@ async function main(){
           'import json,sys,zipfile,pathlib',
           'z=zipfile.ZipFile(sys.argv[1]); assert z.testzip() is None',
           'p=json.loads(z.read("project-profile.json")); assert p["jurisdictions"]==["us-ca"]; assert p["variables"]["BUSINESS_NAME"]=="Example <company>"',
-          'm=json.loads(z.read("manifest.json")); assert m["markets"]==["us","us-ca"]',
+          'm=json.loads(z.read("manifest.json")); assert m["markets"]==["us","us-ca"]; assert m["theme"]["studio"]["appearance"]["width"]=="500"',
+          'css=z.read("theme.css"); assert all(s in css for s in (b"max-width:500px",b"border-radius:16px",b"#20374b",b"right:20px"))',
           'assert json.loads(z.read("consent-config.json"))["region"]=="auto"',
           'assert "[MISSING:" not in z.read("drafts/cookie-banner.md").decode()',
           'assert "California" in z.read("drafts/cookie-banner.md").decode()',
@@ -75,6 +85,8 @@ async function main(){
         await page.goto(base+'/package/builder-'+name+'/demo.html');await page.getByRole('button',{name:'Reject all',exact:true}).click();
         await page.getByRole('button',{name:'Cookie preferences',exact:true}).click();
         assert.equal(await page.locator('.cc-root').evaluate(el=>getComputedStyle(el).getPropertyValue('--cc-bg').trim()),'#152435');
+        assert.equal(await page.locator('.cc-root').evaluate(el=>getComputedStyle(el).top),'20px');
+        assert.equal(await page.locator('[data-cc=reject]').evaluate(el=>getComputedStyle(el).backgroundColor),'rgb(32, 55, 75)');
         await page.goto(base+'/builder.html');await page.waitForFunction(()=>!document.getElementById('download').disabled);
         if(name==='chromium'){
           for(const checkbox of await page.locator('[data-artifact]:enabled').all())await checkbox.check();
